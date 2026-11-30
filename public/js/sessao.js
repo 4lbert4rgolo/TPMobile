@@ -51,7 +51,14 @@ export async function iniciar() {
     estado.backend = configurado(firebaseConfig) ? await criarBackendFirebase(firebaseConfig, { chaveAppCheck }) : criarBackendDemo();
   } catch (e) {
     console.error(e);
-    $('#app').innerHTML = `<p class="p-8 text-center text-red-600">Não foi possível conectar ao Firebase. Confira o arquivo firebase-config.js.</p>`;
+    // Na maioria das vezes é a internet (as bibliotecas do Firebase não baixaram), não a configuração.
+    $('#app').innerHTML = `<div class="max-w-md mx-auto mt-16 p-6 bg-white rounded-2xl shadow text-center">
+      <p class="text-4xl" aria-hidden="true">📶</p>
+      <h1 class="text-lg font-bold mt-2">Não foi possível conectar</h1>
+      <p class="text-slate-600 mt-2">Verifique a internet e toque em Tentar de novo.</p>
+      <button class="mt-4 px-5 py-2 rounded-lg bg-blue-600 text-white font-semibold" id="tentar-conectar">Tentar de novo</button>
+    </div>`;
+    $('#tentar-conectar').addEventListener('click', () => location.reload());
     return;
   }
 
@@ -75,6 +82,8 @@ export async function aoAutenticar(u) {
     estado.aba = null;
     return renderLogin();
   }
+  const r = estado.backend.rapido; // só existe no Firebase (no modo demonstração tudo é local)
+  if (r) { r.ligado = true; r.usouGuardado = false; }
   try {
     let perfil = await estado.backend.getUsuario(u.uid);
     if (!perfil && u.anonimo) {
@@ -89,13 +98,60 @@ export async function aoAutenticar(u) {
     }
     estado.perfil = { ...perfil, papel: normalizarPapel(perfil.papel), uid: u.uid };
     if (!SEM_ACESSO.includes(estado.perfil.papel)) await carregarBase();
+    if (r) r.ligado = false;
+    estado.dadosGuardados = Boolean(r?.usouGuardado);
     renderApp();
     pedirArmazenamentoPersistente();
     if (!SEM_ACESSO.includes(estado.perfil.papel)) renovarAvisos();
+    if (estado.dadosGuardados) atualizarEmSegundoPlano();
   } catch (e) {
+    if (r) r.ligado = false;
     console.error(e);
+    // Falta de internet não é motivo para mandar a pessoa de volta ao login (parece que ela saiu da conta).
+    if (semConexao(e)) return renderSemConexao(u);
     toast(erroAmigavel(e), 'erro');
     renderLogin();
+  }
+}
+
+/** true quando o erro é de conexão (sem internet, internet fraca ou servidor sem responder). */
+export function semConexao(e) {
+  const c = String(e?.code || e?.message || '');
+  return navigator.onLine === false || c.includes('unavailable') || c.includes('offline') || c.includes('network') || c.includes('deadline');
+}
+
+/** Tela para quando não deu para abrir os dados: a pessoa continua conectada e pode tentar de novo. */
+function renderSemConexao(u) {
+  $('#app').innerHTML = `
+    <div class="max-w-md mx-auto mt-16 p-6 bg-white rounded-2xl shadow text-center">
+      <p class="text-4xl" aria-hidden="true">📶</p>
+      <h1 class="text-lg font-bold mt-2">A internet está fraca ou desligada</h1>
+      <p class="text-slate-600 mt-2">Não deu para abrir os seus dados agora. Você continua conectado: assim que a internet voltar, o app abre sozinho.</p>
+      <button class="mt-4 px-5 py-2 rounded-lg bg-blue-600 text-white font-semibold" data-acao="tentar-abrir">Tentar de novo</button>
+    </div>`;
+  const tentar = () => { window.removeEventListener('online', tentar); aoAutenticar(u); };
+  window.addEventListener('online', tentar);
+  $('#app').querySelector('[data-acao="tentar-abrir"]').addEventListener('click', tentar);
+}
+
+/**
+ * O app abriu com dados guardados no aparelho (internet fraca). Busca de novo no servidor, sem pressa;
+ * quando chegar, avisa na faixa com o botão "Atualizar tela" (não troca a tela sozinho para não atrapalhar
+ * quem está votando). Se a internet cair, tenta de novo quando ela voltar.
+ */
+async function atualizarEmSegundoPlano() {
+  const r = estado.backend.rapido;
+  try {
+    r.soServidor = true; // só conta como atualizado se a resposta veio mesmo do servidor
+    try { await carregarBase(); } finally { r.soServidor = false; }
+    estado.dadosGuardados = false;
+    const faixa = document.getElementById('faixa-guardados');
+    if (faixa) {
+      faixa.innerHTML = '<strong>Dados atualizados.</strong> <button class="underline font-semibold" data-acao="atualizar-tela">Atualizar tela</button>';
+    }
+  } catch (e) {
+    console.error(e);
+    window.addEventListener('online', atualizarEmSegundoPlano, { once: true });
   }
 }
 

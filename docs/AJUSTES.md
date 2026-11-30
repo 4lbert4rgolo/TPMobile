@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.17 (publicada em 25/11/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.18 (em revisão), anterior publicada: v3.17.** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -31,6 +31,7 @@
 | 3.15 | App Check ligado (Google Cloud Fraud Defense), ainda sem bloquear |
 | 3.16 | Abertura mais rápida: Excel carrega só na hora; módulos do Firebase baixados juntos |
 | 3.17 | Abertura bem mais rápida: arquivos do app vêm do aparelho, com troca de versão segura |
+| 3.18 | Internet fraca ou sem internet: abre com os dados do aparelho e sem pedir Ctrl+F5 |
 
 ---
 
@@ -354,3 +355,17 @@ Medição no site (v3.16): uns 2,3 s só para baixar os ~38 arquivos do app, por
 - **Nome da versão automático:** o deploy do GitHub troca `VERSAO` no `sw.js` pelo código do commit, então toda publicação gera uma versão nova, mesmo se alguém esquecer de mudar.
 - **Conferência antes de publicar:** `npm run verificar` agora confere que todo arquivo de `public/js` está na lista do `sw.js` e que todos os arquivos da lista existem (se faltar um, a versão nova não instalaria).
 - As três primeiras buscas no banco (configuração, enquetes e publicadores) agora vão juntas.
+
+## v3.18 — Internet fraca ou sem internet (30/11/2026)
+
+**O problema:** com a internet fraca aparecia "O app não conseguiu iniciar — atualize com Ctrl+F5" (até no celular, onde não existe Ctrl+F5), e sem internet o app voltava para a tela de login.
+- O aviso aparecia sempre depois de 8 s, mesmo o app ainda carregando; e com internet fraca o Firebase espera uns 10 s pelo servidor antes de usar os dados guardados no aparelho.
+- Qualquer leitura que falhasse na abertura mandava para o login (parecia que a pessoa tinha saído da conta).
+
+**O que mudou:**
+- **Abertura rápida com internet fraca:** na abertura, o app pergunta ao servidor e, se ele não responder em 3,5 s, usa os dados guardados no aparelho (faixa "Internet fraca. Mostrando os dados guardados…"). Continua buscando em segundo plano; quando chega, a faixa vira "Dados atualizados · **Atualizar tela**" (não troca a tela sozinho para não atrapalhar quem está votando). Teste com servidor demorando 10 s: abre em ~3,9 s (antes passava de 10 s).
+- **Sem internet:** abre com os dados do aparelho. Se ainda não há nada guardado, mostra "A internet está fraca ou desligada" com **Tentar de novo** e abre sozinho quando a internet voltar, sem mandar para o login.
+- **Aviso de demora:** depois de 8 s mostra "A conexão está lenta — o app ainda está abrindo" com **Tentar de novo** (recarrega a página). Erro de verdade mostra "Não foi possível abrir o app"; a dica do F12 só aparece no computador. Sem internet, diz "Sem internet".
+- Se as bibliotecas do Firebase não baixarem, a mensagem fala da internet (antes mandava conferir o `firebase-config.js`).
+
+Código: `correr()` / `rapido` em `data.js` (leitura com prazo), `renderSemConexao()` e `atualizarEmSegundoPlano()` em `sessao.js`, faixa `#faixa-guardados` em `shell.js`, avisos em `js/falha-inicio.js`. Testado com um Firestore simulado (normal, fraca, sem internet, sem nada guardado e login demorando).

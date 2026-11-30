@@ -81,9 +81,48 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
   const col = (...caminho) => F.collection(db, ...caminho);
   const ref = (...caminho) => F.doc(db, ...caminho);
   const comId = (d) => ({ id: d.id, ...d.data() });
-  const lista = async (...caminho) => (await F.getDocs(col(...caminho))).docs.map(comId);
+
+  /*
+   * Leitura rápida (usada só na abertura do app).
+   * Normalmente o Firebase espera o servidor responder; com internet fraca ele demora uns 10 s
+   * até desistir e usar os dados guardados no aparelho. Na abertura não dá para esperar tanto:
+   * pergunta ao servidor e, se não responder em PRAZO_RAPIDO ms (ou estiver sem internet),
+   * usa o que está guardado no aparelho e marca rapido.usouGuardado = true (aí o app avisa
+   * e atualiza quando a conexão melhorar).
+   */
+  const PRAZO_RAPIDO = 3500;
+  // soServidor: só vale resposta do servidor (para a atualização em segundo plano saber se chegou mesmo dado novo).
+  const rapido = { ligado: false, usouGuardado: false, soServidor: false };
+  async function correr(doServidor, doAparelho) {
+    if (rapido.soServidor) return doServidor(true);
+    if (!rapido.ligado) return doServidor(false);
+    // Já ficou claro que a internet está fraca: não espera o servidor de novo, vai direto ao aparelho.
+    if (rapido.usouGuardado) {
+      try { return await doAparelho(); } catch (e) { /* não tem no aparelho: tenta o servidor abaixo */ }
+    }
+    const servidor = doServidor(true);
+    servidor.catch(() => {}); // a resposta tardia (ou o erro) não pode virar erro solto
+    try {
+      const r = await Promise.race([servidor, new Promise((ok) => setTimeout(ok, PRAZO_RAPIDO, correr.PRAZO))]);
+      if (r !== correr.PRAZO) return r;
+    } catch (e) {
+      // Sem internet ou servidor fora: tenta o que está no aparelho.
+    }
+    try {
+      const guardado = await doAparelho();
+      rapido.usouGuardado = true;
+      return guardado;
+    } catch (e) {
+      return servidor; // nada guardado no aparelho: o jeito é esperar o servidor
+    }
+  }
+  correr.PRAZO = Symbol('prazo');
+  const obterDocs = (consulta) => correr((soServidor) => (soServidor ? F.getDocsFromServer(consulta) : F.getDocs(consulta)), () => F.getDocsFromCache(consulta));
+  const obterDoc = (r) => correr((soServidor) => (soServidor ? F.getDocFromServer(r) : F.getDoc(r)), () => F.getDocFromCache(r));
+
+  const lista = async (...caminho) => (await obterDocs(col(...caminho))).docs.map(comId);
   const um = async (...caminho) => {
-    const d = await F.getDoc(ref(...caminho));
+    const d = await obterDoc(ref(...caminho));
     return d.exists() ? comId(d) : null;
   };
   const semId = ({ id, ...resto }) => resto;
@@ -91,6 +130,7 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
 
   return {
     modo: 'firebase',
+    rapido,
 
     onAuth(cb) {
       return A.onAuthStateChanged(auth, (u) =>
@@ -189,7 +229,7 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
       const consulta = somenteVisiveis
         ? F.query(col('enquetes'), F.where('status', 'in', ['aberta', 'fechada', 'publicada']))
         : col('enquetes');
-      const itens = (await F.getDocs(consulta)).docs.map(comId);
+      const itens = (await obterDocs(consulta)).docs.map(comId);
       return itens.sort((a, b) => (b.inicio || '').localeCompare(a.inicio || ''));
     },
     getEnquete: (id) => um('enquetes', id),

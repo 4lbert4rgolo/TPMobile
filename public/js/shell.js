@@ -92,6 +92,9 @@ export function renderApp() {
     <div id="faixa-offline" class="faixa-offline" ${navigator.onLine ? 'hidden' : ''} role="status">
       <strong>Sem internet.</strong> Você está vendo a última versão salva neste aparelho. Votos ficam guardados e são enviados quando a conexão voltar; mudanças na escala precisam de internet.
     </div>
+    <div id="faixa-guardados" class="faixa-offline" ${estado.dadosGuardados && navigator.onLine ? '' : 'hidden'} role="status">
+      <strong>Internet fraca.</strong> Mostrando os dados guardados neste aparelho; atualizando assim que a conexão melhorar.
+    </div>
     <div id="menu"></div>
     <main class="max-w-6xl mx-auto p-4 sm:p-6">
       ${!p.privacidadeAceitaEm ? telaAceitePrivacidade() : SEM_ACESSO.includes(p.papel) ? telaPendente() : `${faixaNotificacoes()}<div id="conteudo"></div>`}

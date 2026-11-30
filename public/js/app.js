@@ -172,6 +172,7 @@ const acoes = {
   'gerar-todos-links': gerarTodosLinks,
   'copiar-link': (el) => copiarLink(el.dataset.id),
   'whats-link': (el) => enviarLinkWhats(el.dataset.id),
+  'atualizar-tela': () => { const f = document.getElementById('faixa-guardados'); if (f) f.hidden = true; renderAba(); },
   'revogar-link': (el) => revogarLink(el.dataset.id),
   'perfil-link': (el) => mudarPerfilDoLink(el.dataset.id, el.value),
   'testar-link': async (el) => { await estado.backend.resgatarConvite(el.dataset.id); estado.aba = null; },
