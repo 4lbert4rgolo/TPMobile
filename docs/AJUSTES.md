@@ -369,3 +369,10 @@ Medição no site (v3.16): uns 2,3 s só para baixar os ~38 arquivos do app, por
 - Se as bibliotecas do Firebase não baixarem, a mensagem fala da internet (antes mandava conferir o `firebase-config.js`).
 
 Código: `correr()` / `rapido` em `data.js` (leitura com prazo), `renderSemConexao()` e `atualizarEmSegundoPlano()` em `sessao.js`, faixa `#faixa-guardados` em `shell.js`, avisos em `js/falha-inicio.js`. Testado com um Firestore simulado (normal, fraca, sem internet, sem nada guardado e login demorando).
+
+## 30/11/2026 — App Check aplicado, chave do app guardada e scripts do Google corrigidos
+
+Sem versão nova do app (o site não mudou).
+- **App Check aplicado** no Cloud Firestore (97–98% dos pedidos já verificados). Site, backup e notificações conferidos depois.
+- **Chave do app Android** guardada no repositório privado `TPmobile_bkp` (pasta `android/`); senhas no Gerenciador de Senhas do Google. `docs/APP_ANDROID.md` atualizado.
+- **Apps Script corrigido:** o `Código.gs` estava com o conteúdo das notificações (o backup tinha sumido), e backup e notificações falhavam com "PROJETO is not defined". Cada código voltou para o seu arquivo; backup manual e notificações automáticas funcionando. O `Notificacoes.gs` agora confere se o código do backup está no projeto e avisa com clareza. Tabela "qual código vai em cada arquivo" em `scripts/apps-script/README.md`.

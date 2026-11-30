@@ -45,7 +45,7 @@ npm run deploy:regras
 ### 3. Ligar o envio no script do Google (o mesmo do backup)
 1. Abra https://script.google.com e o projeto **TPMobile Backup**.
 2. No arquivo `appsscript.json`, troque o conteúdo pelo do arquivo `scripts/apps-script/appsscript.json` (tem uma permissão nova: `firebase.messaging`).
-3. Clique em **+** (Adicionar arquivo) > **Script**, chame de `Notificacoes` e cole o conteúdo de `scripts/apps-script/Notificacoes.gs`.
+3. Clique em **+** (Adicionar arquivo) > **Script**, chame de `Notificacoes` e cole o conteúdo de `scripts/apps-script/Notificacoes.gs`. **Atenção:** não cole no `Código.gs`, que é o arquivo do backup (veja a tabela em `scripts/apps-script/README.md`).
 4. Troque também o `Codigo.gs` pelo novo (ele passou a apagar avisos antigos junto com o backup).
 5. Salve (Ctrl+S). Escolha a função `ativarNotificacoes` e clique em **Executar**. O Google pede para autorizar de novo, por causa da permissão nova: autorize.
 6. No seu celular, ative os avisos (Menu > Avisos no celular). Volte ao script, escolha `testarNotificacao` e clique em **Executar**: deve chegar "✅ Teste do TPMobile".

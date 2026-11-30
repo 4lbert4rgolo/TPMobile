@@ -11,6 +11,18 @@ Script do Google Apps Script que copia todo o Firestore do TPMobile para a pasta
 
 Para desligar: execute `desativarBackup`. Se uma execução falhar, o Google manda um e-mail avisando.
 
+## Qual código vai em cada arquivo (atenção ao atualizar)
+
+O projeto "TPMobile Backup" tem três arquivos, e cada um recebe o arquivo **de mesmo nome** do repositório:
+
+| Arquivo no Apps Script | Colar o conteúdo de | O que faz |
+|---|---|---|
+| `appsscript.json` | `scripts/apps-script/appsscript.json` | Permissões |
+| `Código.gs` | `scripts/apps-script/Codigo.gs` | Backup (e as configurações `PROJETO`, `BASE`… que as notificações usam) |
+| `Notificacoes.gs` | `scripts/apps-script/Notificacoes.gs` | Notificações no celular |
+
+O `Código.gs` precisa ficar **acima** do `Notificacoes.gs` na lista de arquivos. Em 30/11/2026 o `Código.gs` estava com o conteúdo das notificações: o backup sumiu e as notificações falhavam com "PROJETO is not defined". Agora o `Notificacoes.gs` confere isso e mostra uma mensagem clara. Depois de atualizar, confira em **Execuções** se as próximas rodadas aparecem como "Concluído".
+
 ## Notificações no celular (arquivo Notificacoes.gs)
 O mesmo projeto também envia os avisos do app para o celular. Passo a passo em [docs/NOTIFICACOES.md](../../docs/NOTIFICACOES.md): atualizar o `appsscript.json` (permissão `firebase.messaging`), adicionar o arquivo `Notificacoes.gs`, executar `ativarNotificacoes` (uma vez) e `testarNotificacao`.
 

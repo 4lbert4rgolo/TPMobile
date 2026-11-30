@@ -20,6 +20,16 @@
  *  - desativarNotificacoes  -> desliga o envio automático
  */
 
+// Conferência: este arquivo usa PROJETO, BASE, opcoes_ e converterCampos_, que ficam no Codigo.gs (backup).
+// Se o Codigo.gs estiver faltando, com outro conteúdo ou depois deste arquivo na lista, avisa com clareza
+// (em 30/11/2026 o Código.gs tinha recebido o conteúdo deste arquivo e tudo falhava com "PROJETO is not defined").
+try {
+  PROJETO; BASE; opcoes_; converterCampos_;
+} catch (e) {
+  throw new Error('Falta o código do backup no arquivo "Código.gs" deste projeto (ou ele está abaixo do Notificacoes.gs na lista de arquivos). '
+    + 'Cole nele o conteúdo de scripts/apps-script/Codigo.gs do repositório TPMobile. Erro original: ' + e.message);
+}
+
 const FCM = 'https://fcm.googleapis.com/v1/projects/' + PROJETO + '/messages:send';
 const PAPEIS_COM_ACESSO = ['votante', 'servo', 'anciao', 'admin'];
 const PAPEIS_ORGANIZADORES = ['servo', 'anciao', 'admin'];

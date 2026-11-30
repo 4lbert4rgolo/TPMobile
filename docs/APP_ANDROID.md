@@ -15,7 +15,10 @@ No iPhone não existe .apk: lá continua o app instalável pelo Safari (Comparti
    - **App name:** `TPMobile` · **Short name:** `TPMobile`;
    - nas opções avançadas (**All settings**), deixe as **notificações** ligadas ("Notification delegation" / "Enable notifications"): é o que deixa os avisos chegarem pelo app;
    - **Signing key:** **Create new** (deixe o PWABuilder criar a chave).
-4. Clique em **Download**. Vem um arquivo .zip. **Guarde esse .zip em lugar seguro** (Google Drive): dentro dele estão a chave de assinatura (`signing.keystore`) e as senhas (`signing-key-info.txt`). Sem ela não dá para atualizar o app depois.
+4. Clique em **Download**. Vem um arquivo .zip com a chave de assinatura (`signing.keystore`) e as senhas (`signing-key-info.txt`). Sem a chave não dá para atualizar o app depois. Guarde **separados**:
+   - a chave (`signing.keystore`) no repositório **privado** `4lbert4rgolo/TPmobile_bkp`, pasta `android/` (feito em 30/11/2026);
+   - as senhas no **Gerenciador de Senhas do Google** (anotação "TPMobile – chave Android"; site `https://www.pwabuilder.com`).
+   Depois apague o .zip e o `signing-key-info.txt`: com a chave e as senhas juntas, quem pegar o arquivo consegue assinar um app falso.
 5. Dentro do .zip há o **.apk** (para instalar direto) e o **assetlinks.json**.
 
 ## Ligar o app ao site (para esconder a barra de endereço)
@@ -31,4 +34,4 @@ Sem este passo o app funciona, mas mostra uma barrinha com o endereço do site n
 3. O Play Protect pode avisar "app desconhecido": é normal para apps fora da Play Store. Toque em **Instalar mesmo assim**.
 
 ## Atualizar o app
-Quase nunca é preciso: o app mostra sempre a versão mais nova do site. Só gere um .apk novo se mudar o nome ou o ícone, sempre com a **mesma chave** do .zip guardado (no PWABuilder: Signing key > **Use mine**).
+Quase nunca é preciso: o app mostra sempre a versão mais nova do site. Só gere um .apk novo se mudar o nome ou o ícone, sempre com a **mesma chave** (no PWABuilder: Signing key > **Use mine**): baixe o `signing.keystore` do repositório `TPmobile_bkp` e use as senhas do Gerenciador de Senhas do Google.

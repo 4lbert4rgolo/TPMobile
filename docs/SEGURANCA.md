@@ -13,7 +13,7 @@ Resumo de como o app se protege e o que fazer para ativar o App Check.
 | Bibliotecas no próprio site | As bibliotecas de Excel vêm de `public/vendor` (copiadas do npm), e não de sites de terceiros. A leitura de planilhas usa a SheetJS 0.20.3, sem as falhas da 0.18.5. | `scripts/copiar-bibliotecas.mjs` |
 | Textos na tela | Tudo o que alguém digitou passa por `esc()` antes de aparecer (não vira código). | `nucleo.js` |
 
-## App Check (ativado em 25/11/2026)
+## App Check (ativado em 25/11/2026, aplicado em 30/11/2026)
 
 O reCAPTCHA clássico (v3 com chave secreta) foi descontinuado pelo Google. O TPMobile usa o **Google Cloud Fraud Defense** (antigo reCAPTCHA Enterprise), que pede só a chave do site.
 
@@ -23,10 +23,12 @@ O reCAPTCHA clássico (v3 com chave secreta) foi descontinuado pelo Google. O TP
 - `chaveAppCheck` preenchida em `firebase-config.js` (v3.15).
 - Custo: até 10.000 verificações por mês sem custo (cada aparelho verifica mais ou menos uma vez por hora de uso).
 
-**O que falta (depois de alguns dias):**
-1. Em App Check > **APIs > Cloud Firestore**, olhe as métricas: quase todos os pedidos devem aparecer como **verificados**. Se muita gente ainda estiver com o app antigo aberto, espere mais.
-2. Clique em **Aplicar** (Enforce) no Cloud Firestore. A partir daí, pedidos sem App Check são recusados.
-3. Logo depois, confira: entrar com e-mail, entrar por um link, votar, o **backup automático no Drive** e as **notificações** (os scripts do Google entram com a sua conta de dono do projeto e não deveriam ser afetados, mas confirme no dia). Se algo parar, em App Check > Cloud Firestore clique em **Desaplicar**.
+**Aplicado em 30/11/2026:**
+- Métricas antes de aplicar (23/11 a 01/12): 97% verificados, 3% de app desatualizado (só no primeiro dia), 0 de origem desconhecida.
+- **Cloud Firestore: Aplicada.** Pedidos sem App Check são recusados.
+- **Authentication:** continua só monitorando (está em pré-lançamento no App Check).
+- Conferido no mesmo dia: o site abre e lê os dados; o **backup** (`fazerBackup`) e as **notificações** (`enviarNotificacoes`) do Apps Script funcionam, porque entram com a conta dona do projeto.
+- Se um dia algo parar por causa do App Check: App Check > APIs > Cloud Firestore > **Desaplicar**.
 
 ### Testar no computador (localhost ou Laragon `.test`)
 
@@ -36,6 +38,7 @@ Nesses endereços o reCAPTCHA não funciona, então o app usa um **token de depu
 
 - **Conta Google dona do projeto:** é a chave mestra (Firebase, scripts do Google e backup no Drive). Mantenha a verificação em duas etapas ligada.
 - **Pasta de backup no Drive:** não compartilhe; tem nomes e telefones.
+- **Chave do app Android:** o `signing.keystore` fica no repositório **privado** `4lbert4rgolo/TPmobile_bkp` (pasta `android/`) e as senhas no **Gerenciador de Senhas do Google** (anotação "TPMobile – chave Android"). Nunca os dois no mesmo lugar.
 - **Links de Administrador:** quem tiver o link entra com acesso total, sem senha. Use só quando não houver outro jeito; se vazar, toque em **Revogar** na hora.
 
 ## Depois de mudar as regras
