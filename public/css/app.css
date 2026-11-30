@@ -188,6 +188,8 @@ button[data-acao][disabled]:not(.chip-turno) { opacity: .45; cursor: not-allowed
 .novidade-foto { display: block; margin-top: 0.5rem; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .novidade-foto img { max-width: 100%; max-height: 16rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; object-fit: cover; background: #f1f5f9; min-height: 4rem; min-width: 6rem; }
 .novidade-pdf { display: inline-block; margin-top: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 0.5rem; background: #f0fdf9; color: #0f766e; font-weight: 600; font-size: 0.875rem; border: 1px solid #99f6e4; }
+.nv-foto-titulo { margin-bottom: 0.4rem; }
+.nv-foto-botao { display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: 0.75rem; }
 .nv-foto-previa { display: flex; align-items: flex-end; gap: 0.75rem; margin-bottom: 0.5rem; }
 .nv-foto-previa img { max-height: 8rem; border-radius: 0.5rem; border: 1px solid #e2e8f0; }
 .foto-cheia { width: 100%; max-height: 80vh; object-fit: contain; border-radius: 0.5rem; }
