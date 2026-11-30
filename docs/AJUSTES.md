@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.20 (publicada em 30/11/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.21 (publicada em 30/11/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -34,6 +34,7 @@
 | 3.18 | Internet fraca ou sem internet: abre com os dados do aparelho e sem pedir Ctrl+F5 |
 | 3.19 | Tela Hoje, relatório do mês (administrador), restaurar backup e ferramentas atualizadas |
 | 3.20 | Vídeos de ajuda dentro do app |
+| 3.21 | Troca autorizada pelo organizador e aviso ao par |
 
 ---
 
@@ -397,3 +398,14 @@ Código: `hoje.js` / `telaHoje.js`, `relatorioMes.js` / `telaRelatorio.js`, `res
 - Os vídeos ficam em `public/videos/` (cerca de 9 MB no total) e **não entram no cache do app**: só são baixados quando alguém toca para assistir. Precisam de internet.
 
 Código: `videos.js` (+ trechos em `app.js`, `shell.js`, `sessao.js`, `telaInicio.js`, `sw.js` e `app.css`); teste em `tests/videos.test.mjs`. Para regravar os vídeos quando o app mudar bastante, troque os arquivos `.mp4` e `.jpg` de `public/videos/` mantendo os mesmos nomes.
+
+## v3.21 — Troca autorizada pelo organizador e aviso ao par (30/11/2026)
+
+Regra: quando alguém pede substituição, **um servo ministerial ou o administrador autoriza** quem entra no lugar, e **o par (quem vai junto no horário) é avisado da troca**.
+
+- Em Escala > Pedidos de troca, tocar no nome do substituto agora pede confirmação: *"Autorizar Fulano no lugar de Ciclano? (horário) — quem vai junto também recebe o aviso."* Só organizadores veem esse painel e só eles podem mudar a escala (regra do Firestore, que não mudou).
+- Ao autorizar, saem três avisos no celular: para o substituto ("Você entrou na escala"), para quem pediu ("Troca resolvida") e, **novo**, para o par ("🔄 Troca no seu horário: Fulano não vai poder ir. Ciclano vai com você…").
+- Depois de autorizar abre a janela **"Troca autorizada"** com botão de WhatsApp para o substituto, o par e quem pediu, cada um com a mensagem pronta. Quem não tem telefone cadastrado aparece com "avise pessoalmente".
+- Em Minha escala, quem pediu vê: "Troca pedida: aguardando um organizador autorizar quem vai no seu lugar."
+
+Código: `trocas.js` (`parceirosDaTroca`, `mensagemParceiro`, `mensagemQuemPediu`), `notificacoes.js` (`avisoParceirosTroca`), `telaEscala.js` (`resolverTroca`, `avisosDaTrocaPeloWhats`), `telaMinha.js`; teste em `tests/notificacoes.test.mjs`. O script de notificações do Google não precisou mudar.

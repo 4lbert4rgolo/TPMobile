@@ -80,3 +80,22 @@ test('configuração: com Firebase ligado, tem o messagingSenderId que as notifi
   assert.equal(firebaseConfig.appId.split(':')[1], firebaseConfig.messagingSenderId);
   assert.ok(chaveNotificacoes.startsWith('B'));
 });
+
+import { avisoParceirosTroca } from '../public/js/notificacoes.js';
+import { parceirosDaTroca, mensagemParceiro, mensagemQuemPediu } from '../public/js/trocas.js';
+
+test('troca autorizada: o par fica sabendo quem vai no lugar', () => {
+  const troca = { publicadorId: 'a', nome: 'Ana', ponto: 'Centro', data: '2026-12-07', turno: '08:00 às 10:00' };
+  const sub = { id: 'g', nome: 'Gil' };
+  const depois = { tipo: 'equipe', pessoas: [{ id: 'g', nome: 'Gil' }, { id: 'b', nome: 'Bia' }] };
+  const pares = parceirosDaTroca(depois, troca, sub);
+  assert.deepEqual(pares.map((p) => p.id), ['b']);
+  const aviso = avisoParceirosTroca(troca, sub, pares);
+  assert.deepEqual(aviso.para, { publicadores: ['b'] });
+  assert.match(aviso.porPublicador.b, /Ana não vai poder ir\. Gil vai com você/);
+  assert.ok(aviso.titulo.length <= 80 && aviso.corpo.length <= 400 && aviso.url.length <= 40, 'cabe nas regras do Firestore');
+  assert.equal(avisoParceirosTroca(troca, sub, []), null, 'sem par: sem aviso');
+  assert.deepEqual(parceirosDaTroca({ tipo: 'bloqueado' }, troca, sub), []);
+  assert.match(mensagemParceiro({ nome: 'Bia Souza' }, troca, sub, 'seg 07/12'), /^Olá, Bia! Houve uma troca/);
+  assert.match(mensagemQuemPediu(troca, sub, 'seg 07/12'), /Sua troca foi autorizada: Gil vai no seu lugar/);
+});
