@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.21 (publicada em 30/11/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.22 (publicada em 30/11/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -35,6 +35,7 @@
 | 3.19 | Tela Hoje, relatório do mês (administrador), restaurar backup e ferramentas atualizadas |
 | 3.20 | Vídeos de ajuda dentro do app |
 | 3.21 | Troca autorizada pelo organizador e aviso ao par |
+| 3.22 | Novidades com foto e link de PDF |
 
 ---
 
@@ -409,3 +410,14 @@ Regra: quando alguém pede substituição, **um servo ministerial ou o administr
 - Em Minha escala, quem pediu vê: "Troca pedida: aguardando um organizador autorizar quem vai no seu lugar."
 
 Código: `trocas.js` (`parceirosDaTroca`, `mensagemParceiro`, `mensagemQuemPediu`), `notificacoes.js` (`avisoParceirosTroca`), `telaEscala.js` (`resolverTroca`, `avisosDaTrocaPeloWhats`), `telaMinha.js`; teste em `tests/notificacoes.test.mjs`. O script de notificações do Google não precisou mudar.
+
+## v3.22 — Novidades com foto e link de PDF (30/11/2026)
+
+- **Foto na novidade:** ao escrever uma novidade, o botão **📷 Adicionar foto** abre a câmera ou a galeria. O próprio celular diminui a foto antes de enviar (lado maior até 1280 px, JPEG; uma foto de 4 MB vira cerca de 150–250 KB). No mural a foto aparece dentro da novidade; tocando, abre em tela cheia. Ao editar dá para **trocar** ou **tirar** a foto; apagar a novidade apaga a foto junto.
+- **Link do PDF:** campo **"Link do PDF (opcional)"**. Só aceita links do Google Drive ou Google Docs (`https://drive.google.com/...` ou `https://docs.google.com/...`). No mural aparece o botão **📄 Abrir PDF**. O PDF precisa estar compartilhado como "Qualquer pessoa com o link: leitor".
+- **Limites:** uma foto por novidade; a foto fica num registro separado (`novidadesFotos/{id}`, mesmo id da novidade) com no máximo ~700 mil letras de base64 (cerca de 500 KB), bem abaixo do limite de 1 MB do Firestore; só servos e administradores enviam ou apagam; todos com acesso veem.
+- Sem custo extra: não usa o Cloud Storage (que exigiria o plano pago). A política de conteúdo (CSP) não mudou: ela já permitia imagens `data:`.
+
+Código: `novidades.js` (`linkPdfValido`, `medidasReduzidas`, `FOTO_MAX`), `telaInicio.js` (formulário, prévia, `reduzirFoto`, fotos do mural), `data.js` (`lerFotoNovidade`, `salvarFotoNovidade`, `excluirFotoNovidade`, id criado antes para a foto), `firestore.rules` (campos `pdf` e `temFoto`, coleção `novidadesFotos`); testes em `tests/novidades.test.mjs` e `tests-regras/regras.spec.mjs`.
+
+**Depois do merge, no seu computador:** `git pull` e **`npm run deploy:regras`** (as regras do Firestore mudaram; sem isso, publicar novidade com foto ou PDF dá "sem permissão").

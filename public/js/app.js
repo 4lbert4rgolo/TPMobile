@@ -17,7 +17,7 @@ import { excluirRegistroUsuario, reativarUsuario, removerAcesso, salvarUsuario }
 import { alternarPontoVoto, alternarVoto, copiarPonto, votoPorPonto, votoSimples, marcarPonto, renderAreaVoto, salvarVoto, usarCostume } from './votar.js';
 import { abrirLembreteGrupo, avisarQuemFalta, lembrar, votarPor } from './votos.js';
 import { abrirAvisos, ativarAvisos, desativarAvisos, dispensarFaixa } from './telaNotificacoes.js';
-import { abrirNovidade, salvarNovidade, excluirNovidade } from './telaInicio.js';
+import { abrirNovidade, salvarNovidade, excluirNovidade, verFotoNovidade, tirarFotoNovidade } from './telaInicio.js';
 import { abrirPrivacidade, baixarBackup, confirmarRestauracao, limparDadosAntigos } from './dados.js';
 import { normalizarPapel } from './data.js';
 import { filtrarLinhas } from './busca.js';
@@ -102,6 +102,8 @@ const acoes = {
   'editar-novidade': (el) => abrirNovidade(el.dataset.id),
   'salvar-novidade': (el) => salvarNovidade(el.dataset.id),
   'excluir-novidade': (el) => excluirNovidade(el.dataset.id),
+  'ver-foto-novidade': (el) => verFotoNovidade(el.dataset.id),
+  'tirar-foto-novidade': () => tirarFotoNovidade(),
   'arquivar-enquete': (el) => arquivarEnquete(el.dataset.id, true),
   'desarquivar-enquete': (el) => arquivarEnquete(el.dataset.id, false),
   'mostrar-arquivadas': () => { estado.verArquivadas = !estado.verArquivadas; renderAba(); },

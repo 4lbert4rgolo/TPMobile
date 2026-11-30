@@ -183,3 +183,12 @@ button[data-acao][disabled]:not(.chip-turno) { opacity: .45; cursor: not-allowed
 .video-item strong { display: block; font-size: 0.95rem; color: #0f172a; }
 .video-item small { display: block; font-size: 0.8rem; color: #475569; margin-top: 0.15rem; }
 .link-video { font-size: 0.875rem; font-weight: 600; color: #0f766e; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ------------------------------------------------------------ novidades com foto e PDF */
+.novidade-foto { display: block; margin-top: 0.5rem; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.novidade-foto img { max-width: 100%; max-height: 16rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; object-fit: cover; background: #f1f5f9; min-height: 4rem; min-width: 6rem; }
+.novidade-pdf { display: inline-block; margin-top: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 0.5rem; background: #f0fdf9; color: #0f766e; font-weight: 600; font-size: 0.875rem; border: 1px solid #99f6e4; }
+.nv-foto-previa { display: flex; align-items: flex-end; gap: 0.75rem; margin-bottom: 0.5rem; }
+.nv-foto-previa img { max-height: 8rem; border-radius: 0.5rem; border: 1px solid #e2e8f0; }
+.foto-cheia { width: 100%; max-height: 80vh; object-fit: contain; border-radius: 0.5rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

@@ -295,12 +295,22 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
 
     /* ---------- mural de novidades (tela Início) */
     listarNovidades: async () => (await F.getDocs(F.query(col('novidades'), F.orderBy('criadoEm', 'desc'), F.limit(20)))).docs.map(comId),
+    /** Grava a novidade e devolve o id. Para uma novidade nova, o id é criado aqui (a foto usa o mesmo id). */
     async salvarNovidade(n) {
-      const dados = { titulo: n.titulo, texto: n.texto || '', ate: n.ate || null, autorNome: n.autorNome || '', uid: auth.currentUser?.uid || null };
-      if (n.id) return F.updateDoc(ref('novidades', n.id), dados);
-      return F.addDoc(col('novidades'), { ...dados, criadoEm: F.serverTimestamp(), criadoISO: new Date().toISOString() });
+      const dados = { titulo: n.titulo, texto: n.texto || '', ate: n.ate || null, pdf: n.pdf || null, temFoto: !!n.temFoto, autorNome: n.autorNome || '', uid: auth.currentUser?.uid || null };
+      if (n.id && !n.nova) { await F.updateDoc(ref('novidades', n.id), dados); return n.id; }
+      const id = n.id || F.doc(col('novidades')).id;
+      await F.setDoc(ref('novidades', id), { ...dados, criadoEm: F.serverTimestamp(), criadoISO: new Date().toISOString() });
+      return id;
     },
-    excluirNovidade: (id) => F.deleteDoc(ref('novidades', id)),
+    novoIdNovidade: () => F.doc(col('novidades')).id,
+    async excluirNovidade(id) {
+      await F.deleteDoc(ref('novidades', id));
+      await F.deleteDoc(ref('novidadesFotos', id)).catch(() => {}); // a foto, se houver
+    },
+    async lerFotoNovidade(id) { const s = await obterDoc(ref('novidadesFotos', id)); return s.exists() ? s.data().base64 : null; },
+    salvarFotoNovidade: (id, base64) => F.setDoc(ref('novidadesFotos', id), { tipo: 'image/jpeg', base64, uid: auth.currentUser?.uid || null }),
+    excluirFotoNovidade: (id) => F.deleteDoc(ref('novidadesFotos', id)),
 
     /* ---------- notificações no celular (ver notificacoes.js) */
     // O "token" é o endereço deste aparelho no Firebase Cloud Messaging. A biblioteca de mensagens
@@ -622,12 +632,19 @@ export function criarBackendDemo() {
       gravar('trocas', todas);
     },
     async listarNovidades() { return ler('novidades', NOVIDADES_DEMO); },
+    novoIdNovidade: () => `nv${Date.now()}`,
+    async lerFotoNovidade(id) { return ler('novidadesFotos', {})[id] || null; },
+    async salvarFotoNovidade(id, base64) { gravar('novidadesFotos', { ...ler('novidadesFotos', {}), [id]: base64 }); },
+    async excluirFotoNovidade(id) { const f = ler('novidadesFotos', {}); delete f[id]; gravar('novidadesFotos', f); },
     async salvarNovidade(n) {
       const lista = ler('novidades', NOVIDADES_DEMO);
-      if (n.id) gravar('novidades', lista.map((x) => (x.id === n.id ? { ...x, ...n } : x)));
-      else gravar('novidades', [{ ...n, id: `nv${Date.now()}`, uid: sessao()?.uid, criadoISO: new Date().toISOString() }, ...lista]);
+      const { nova, ...dados } = n;
+      if (n.id && !nova) { gravar('novidades', lista.map((x) => (x.id === n.id ? { ...x, ...dados } : x))); return n.id; }
+      const id = n.id || `nv${Date.now()}`;
+      gravar('novidades', [{ ...dados, id, uid: sessao()?.uid, criadoISO: new Date().toISOString() }, ...lista]);
+      return id;
     },
-    async excluirNovidade(id) { gravar('novidades', ler('novidades', NOVIDADES_DEMO).filter((x) => x.id !== id)); },
+    async excluirNovidade(id) { gravar('novidades', ler('novidades', NOVIDADES_DEMO).filter((x) => x.id !== id)); const f = ler('novidadesFotos', {}); delete f[id]; gravar('novidadesFotos', f); },
     // Notificações na demonstração: nada é enviado; o pedido de aviso fica guardado para conferir.
     async obterTokenPush() { return ler('tokenPush', null) || (gravar('tokenPush', `demo-${Date.now()}`), ler('tokenPush', null)); },
     async apagarTokenPush() { gravar('tokenPush', null); },

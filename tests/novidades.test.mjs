@@ -31,3 +31,21 @@ test('mural: validação do formulário e aviso no celular', () => {
   assert.equal(a.url, '?aba=inicio');
   assert.ok(avisoNovidade({ titulo: 'x'.repeat(100) }).titulo.length <= 80);
 });
+
+import { linkPdfValido, medidasReduzidas, FOTO_LADO } from '../public/js/novidades.js';
+
+test('novidade: link do PDF só do Google Drive/Docs', () => {
+  assert.ok(linkPdfValido('https://drive.google.com/file/d/abc123/view?usp=sharing'));
+  assert.ok(linkPdfValido('https://docs.google.com/document/d/xyz/edit'));
+  for (const ruim of ['http://drive.google.com/file/d/a', 'https://drive.google.com.golpe.com/a', 'https://exemplo.com/a.pdf', 'javascript:alert(1)', 'https://drive.google.com/a b']) {
+    assert.equal(linkPdfValido(ruim), false, ruim);
+  }
+  assert.equal(validarNovidade({ titulo: 'Programa', texto: '', ate: null, pdf: '' }, '2026-11-30'), '');
+  assert.match(validarNovidade({ titulo: 'Programa', pdf: 'https://exemplo.com/a.pdf' }, '2026-11-30'), /Google Drive/);
+});
+
+test('novidade: foto diminui para o lado maior caber em 1280 px', () => {
+  assert.deepEqual(medidasReduzidas(4000, 3000), { largura: FOTO_LADO, altura: 960 });
+  assert.deepEqual(medidasReduzidas(3000, 4000), { largura: 960, altura: FOTO_LADO });
+  assert.deepEqual(medidasReduzidas(800, 600), { largura: 800, altura: 600 }, 'foto pequena não aumenta');
+});

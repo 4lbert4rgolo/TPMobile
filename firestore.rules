@@ -183,8 +183,12 @@ service cloud.firestore {
     // Mural de novidades da tela Início: todos com acesso leem; servos e administradores escrevem.
     match /novidades/{id} {
       function novidadeValida(d) {
-        return d.keys().hasOnly(['titulo', 'texto', 'ate', 'autorNome', 'uid', 'criadoEm', 'criadoISO'])
+        return d.keys().hasOnly(['titulo', 'texto', 'ate', 'pdf', 'temFoto', 'autorNome', 'uid', 'criadoEm', 'criadoISO'])
           && d.titulo is string && d.titulo.size() > 0 && d.titulo.size() <= 80
+          // Link do PDF: opcional, só do Google Drive ou Google Docs.
+          && (!('pdf' in d) || d.pdf == null
+            || (d.pdf is string && d.pdf.size() <= 500 && d.pdf.matches('https://(drive|docs)[.]google[.]com/[^ ]+')))
+          && (!('temFoto' in d) || d.temFoto is bool)
           && d.texto is string && d.texto.size() <= 600
           && (d.ate == null || (d.ate is string && d.ate.size() == 10))
           && d.autorNome is string && d.autorNome.size() <= 80;
@@ -195,6 +199,20 @@ service cloud.firestore {
         && request.resource.data.criadoEm == request.time;
       allow update: if organizador() && novidadeValida(request.resource.data)
         && request.resource.data.criadoEm == resource.data.criadoEm;
+      allow delete: if organizador();
+    }
+
+    // Foto de uma novidade (mesmo id da novidade). O celular diminui a foto antes; aqui o limite é ~700 mil letras
+    // de base64 (cerca de 500 KB de imagem), bem abaixo do máximo de 1 MB por registro do Firestore.
+    match /novidadesFotos/{id} {
+      function fotoValida(d) {
+        return d.keys().hasOnly(['tipo', 'base64', 'uid'])
+          && d.tipo == 'image/jpeg'
+          && d.base64 is string && d.base64.size() > 0 && d.base64.size() <= 700000
+          && d.uid == request.auth.uid;
+      }
+      allow read: if aprovado();
+      allow create, update: if organizador() && fotoValida(request.resource.data);
       allow delete: if organizador();
     }
 
