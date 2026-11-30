@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.18 (publicada em 30/11/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.19 (em revisão), anterior publicada: v3.18.** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -32,6 +32,7 @@
 | 3.16 | Abertura mais rápida: Excel carrega só na hora; módulos do Firebase baixados juntos |
 | 3.17 | Abertura bem mais rápida: arquivos do app vêm do aparelho, com troca de versão segura |
 | 3.18 | Internet fraca ou sem internet: abre com os dados do aparelho e sem pedir Ctrl+F5 |
+| 3.19 | Tela Hoje, relatório do mês (administrador), restaurar backup e ferramentas atualizadas |
 
 ---
 
@@ -376,3 +377,14 @@ Sem versão nova do app (o site não mudou).
 - **App Check aplicado** no Cloud Firestore (97–98% dos pedidos já verificados). Site, backup e notificações conferidos depois.
 - **Chave do app Android** guardada no repositório privado `TPmobile_bkp` (pasta `android/`); senhas no Gerenciador de Senhas do Google. `docs/APP_ANDROID.md` atualizado.
 - **Apps Script corrigido:** o `Código.gs` estava com o conteúdo das notificações (o backup tinha sumido), e backup e notificações falhavam com "PROJETO is not defined". Cada código voltou para o seu arquivo; backup manual e notificações automáticas funcionando. O `Notificacoes.gs` agora confere se o código do backup está no projeto e avisa com clareza. Tabela "qual código vai em cada arquivo" em `scripts/apps-script/README.md`.
+
+## v3.19 — Tela Hoje, relatório do mês e restaurar backup (30/11/2026)
+
+- **Tela "Hoje"** (Menu > Para mim > Hoje, e atalho "Quem está hoje" na tela Início), para todos os perfis: quem está em cada ponto hoje ou amanhã, pelas escalas publicadas. O horário de agora fica em verde ("Agora"), a próxima equipe em bege ("Próximo") e os horários que já passaram ficam apagados. Ponto sem ninguém escalado no dia vira uma linha só. Servos e administradores tocam no nome para abrir o WhatsApp de quem tem telefone cadastrado.
+- **Relatório do mês** (Menu > Administração > Relatório do mês), **só para o administrador**: escolha o mês e veja, para cada publicador, quantas vezes foi escalado, em quantos dias diferentes, em cada ponto, quantos horários marcou como "posso" e a última vez. Mostra também o total de horários com equipe, a média por pessoa, quem marcou que podia mas não foi escalado e quem não marcou nem participou. Botão **Baixar planilha (Excel)** com as cores do app. Conta só as escalas publicadas.
+- **Restaurar backup** (Menu > Privacidade e dados, só o administrador): escolha o arquivo baixado pelo app ou o automático da pasta "TPMobile Backups" do Drive. O app mostra a prévia (publicadores novos e alterados, enquetes novas e que já existem, votos, escalas, pedidos de troca, perfis que mudam), deixa escolher as partes, **baixa um backup de agora** e só então grava. **Nada é apagado**: o que está no backup é gravado por cima e o que falta é criado. Contas de acesso não são criadas; só o perfil das contas que existem (nunca o de quem está restaurando). Fica registrado na Auditoria.
+- **Ferramentas de desenvolvimento atualizadas:** `firebase` 12 e `@firebase/rules-unit-testing` 5 (só para os testes das regras), e o `@grpc/grpc-js` corrigido via `overrides`. O `npm audit` não mostra mais nenhum aviso alto (o que vai para o site já estava com 0). Nova verificação **Dependências** no GitHub: roda todo dia 1º, quando o `package.json` muda, ou à mão (Actions > Dependências > Run workflow).
+
+Código: `hoje.js` / `telaHoje.js`, `relatorioMes.js` / `telaRelatorio.js`, `restaurar.js` (+ trecho em `dados.js`); testes em `tests/hoje.test.mjs`, `tests/relatorioMes.test.mjs` e `tests/restaurar.test.mjs`.
+
+**Depois do merge, no seu computador:** `git pull` e `npm install` (as ferramentas mudaram de versão). As regras do Firestore não mudaram.

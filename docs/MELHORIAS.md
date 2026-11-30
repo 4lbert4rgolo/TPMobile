@@ -41,9 +41,9 @@ Guardadas em 22/11/2026. Lembrete na véspera, prazo da votação e aviso de mud
 
 | Ideia | Observação |
 |---|---|
-| Tela "Hoje" | Quem está em cada ponto agora e nos próximos horários. |
-| Relatório de participação do mês | Quantas vezes cada um participou, para conversar sobre equilíbrio (planilha ou imagem). |
-| Restaurar dados a partir de um backup | O backup diário já está no Drive; restaurar ainda é manual. Botão só para administrador, com prévia. |
+| ~~Tela "Hoje"~~ | **Feito na v3.19.** |
+| ~~Relatório de participação do mês~~ | **Feito na v3.19** (só para o administrador). |
+| ~~Restaurar dados a partir de um backup~~ | **Feito na v3.19** (só para o administrador, com prévia). |
 
 ## Ordem sugerida
 

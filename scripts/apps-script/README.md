@@ -29,7 +29,7 @@ O mesmo projeto também envia os avisos do app para o celular. Passo a passo em 
 ## O que vai no arquivo
 Um `.json` por dia (`tpmobile-backup-AAAA-MM-DD_HH-mm.json`), com todas as coleções do banco do jeito que estão no Firestore: `publicadores`, `enquetes` (com as subcoleções `votos` e `escala` dentro de cada enquete, em `_subcolecoes`), `disponibilidadePadrao`, `config` e `usuarios`. O arquivo tem nomes e telefones: a pasta do Drive deve ficar só com você.
 
-É diferente do botão **Baixar backup** do app (Menu > Privacidade e dados), que gera um resumo organizado para leitura. Os dois servem de cópia de segurança; para restaurar dados a partir de qualquer um deles, peça ajuda: hoje não há um botão de restaurar.
+É diferente do botão **Baixar backup** do app (Menu > Privacidade e dados), que gera um resumo organizado para leitura. Os dois servem de cópia de segurança e os dois podem ser restaurados pelo app: Menu > Privacidade e dados > **Restaurar backup** (só o administrador; mostra uma prévia e baixa um backup de agora antes de gravar).
 
 ## Como funciona (para quem quer entender o código)
 - O script usa a **sua** conta Google (`ScriptApp.getOAuthToken()`): por ser dona do projeto, ela lê o Firestore sem precisar de senha ou chave.
