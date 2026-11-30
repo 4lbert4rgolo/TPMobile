@@ -232,8 +232,8 @@ export function abrirNovidade(id) {
     <label class="text-sm font-medium" for="nv-ate">Mostrar até (opcional)</label>
     <input id="nv-ate" type="date" class="w-full border rounded-lg p-2 mb-2" value="${esc(n?.ate || '')}">
     <p class="text-xs text-slate-500 mb-2">Depois dessa data, a novidade sai do mural sozinha.</p>
-    <p class="text-sm font-medium">Foto (opcional)</p>
-    <label class="inline-block px-3 py-2 rounded-lg bg-slate-100 text-sm font-semibold cursor-pointer mb-2">📷 ${n?.temFoto ? 'Trocar a foto' : 'Adicionar foto'}
+    <p class="text-sm font-medium nv-foto-titulo">Foto (opcional)</p>
+    <label class="nv-foto-botao px-3 py-2 rounded-lg bg-slate-100 text-sm font-semibold cursor-pointer">📷 ${n?.temFoto ? 'Trocar a foto' : 'Adicionar foto'}
       <input id="nv-foto" type="file" accept="image/*" class="sr-only"></label>
     <div id="nv-foto-previa" class="nv-foto-previa"></div>
     <label class="text-sm font-medium" for="nv-pdf">Link do PDF (opcional)</label>
