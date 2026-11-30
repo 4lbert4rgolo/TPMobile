@@ -40,7 +40,7 @@ function botaoTroca(i, futuro) {
   const pedido = trocaDoHorario(estado.minhasTrocas.filter((t) => t.enqueteId === i.enqueteId), estado.perfil.publicadorId, i.ponto, i.data, i.turno);
   const dados = `data-enquete="${esc(i.enqueteId)}" data-ponto="${esc(i.ponto)}" data-data="${esc(i.data)}" data-turno="${esc(i.turno)}"`;
   return pedido
-    ? `<p class="text-sm text-amber-800 mt-1">Troca pedida: aguardando um organizador. <button class="underline" data-acao="cancelar-troca" ${dados}>Cancelar pedido</button></p>`
+    ? `<p class="text-sm text-amber-800 mt-1">Troca pedida: aguardando um organizador autorizar quem vai no seu lugar. <button class="underline" data-acao="cancelar-troca" ${dados}>Cancelar pedido</button></p>`
     : `<button class="text-sm underline text-amber-800 mt-1" data-acao="pedir-troca" ${dados}>Preciso trocar</button>`;
 }
 

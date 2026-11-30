@@ -91,5 +91,17 @@ export function substitutos({ enquete, matriz, votos, publicadores, troca }, max
 }
 
 /** Mensagem pronta para avisar o substituto pelo WhatsApp. */
+/** Quem continua na equipe depois da troca (o "par" de quem pediu), sem o substituto. */
+export function parceirosDaTroca(celulaDepois, troca, sub) {
+  if (celulaDepois?.tipo !== 'equipe') return [];
+  return celulaDepois.pessoas.filter((p) => p.id !== sub.id && p.id !== troca.publicadorId);
+}
+
+export const mensagemParceiro = (par, troca, sub, lugar) =>
+  `Olá, ${par.nome.split(' ')[0]}! Houve uma troca no seu horário do carrinho: ${lugar}. ${troca.nome} não vai poder ir e ${sub.nome} vai no lugar. Confira em Minha escala no app.`;
+
+export const mensagemQuemPediu = (troca, sub, lugar) =>
+  `Olá, ${troca.nome.split(' ')[0]}! Sua troca foi autorizada: ${sub.nome} vai no seu lugar em ${lugar}. Você não precisa mais ir nesse horário.`;
+
 export const mensagemSubstituto = (sub, troca, lugar) =>
   `Olá, ${sub.nome.split(' ')[0]}! Você entrou na escala do carrinho no lugar de ${troca.nome}: ${lugar}. Confira em Minha escala no app. Obrigado!`;

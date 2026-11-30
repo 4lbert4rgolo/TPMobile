@@ -1,8 +1,8 @@
-import { avisar, avisoEscalaPublicada, avisoSubstituto, avisoMudancaCelula, avisoTrocaResolvida } from './notificacoes.js';
+import { avisar, avisoEscalaPublicada, avisoSubstituto, avisoMudancaCelula, avisoTrocaResolvida, avisoParceirosTroca } from './notificacoes.js';
 import { recarregarEnquetes } from './enquetes.js';
 import { registrar } from './telaAuditoria.js';
 import { detalheTrocaCelula, lugarDaCelula } from './auditoria.js';
-import { trocasAbertas, substitutos, substituirPessoa, mensagemSubstituto } from './trocas.js';
+import { trocasAbertas, substitutos, substituirPessoa, mensagemSubstituto, mensagemParceiro, mensagemQuemPediu, parceirosDaTroca } from './trocas.js';
 import { urlWhats } from './votos.js';
 import { $, abrirModal, carregarExcel, ehOrganizador, enqueteAtual, erroAmigavel, esc, estado, fecharModal, pubPorId, tentar, toast } from './nucleo.js';
 import { renderAba } from './shell.js';
@@ -143,7 +143,7 @@ export function painelTrocas(enquete, matriz) {
   if (!abertas.length) return '';
   return `<div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-3">
     <h3 class="font-bold text-amber-900 mb-1">Pedidos de troca (${abertas.length})</h3>
-    <p class="text-sm text-amber-900 mb-3">Toque num nome para colocá-lo no lugar de quem pediu. Aparecem quem marcou o horário, primeiro quem participou menos.</p>
+    <p class="text-sm text-amber-900 mb-3">Combine com o irmão e toque no nome dele para <strong>autorizar</strong> a troca. Ele entra no lugar de quem pediu, e quem pediu, o substituto e o par recebem o aviso. Aparecem quem marcou o horário, primeiro quem participou menos.</p>
     <ul class="space-y-3">${abertas.map((t) => {
       const subs = substitutos({ enquete, matriz, votos: estado.votos, publicadores: estado.pubs, troca: t });
       return `<li class="bg-white rounded-lg border p-3">
@@ -172,6 +172,11 @@ export async function resolverTroca(trocaId, subId) {
     return desenharEscala();
   }
   const depois = substituirPessoa(antes, t.publicadorId, sub);
+  const lugar = lugarDaCelula(t.ponto, t.data, t.turno);
+  const parceiros = parceirosDaTroca(depois, t, sub).map((p) => pubPorId(p.id) || p);
+  // Autorização: só um organizador chega aqui, e ainda confirma o que vai mudar.
+  const comPar = parceiros.length ? `\n\n${parceiros.map((p) => p.nome).join(' e ')} (quem vai junto) também recebe o aviso.` : '';
+  if (!confirm(`Autorizar ${sub.nome} no lugar de ${t.nome}?\n${lugar}${comPar}`)) return;
   const ok = await gravarComVersao(
     (atual) => ({ ...trocarCelula(atual, { ponto: t.ponto, data: t.data, turno: t.turno, antes, depois, matrizLocal: estado.escala.matriz }), ajustadoPor: estado.perfil.nome }),
     `${sub.nome} entrou no lugar de ${t.nome}.`
@@ -181,11 +186,32 @@ export async function resolverTroca(trocaId, subId) {
   registrar({ area: 'trocas', acao: 'Resolveu um pedido de troca', alvo: e.titulo, enqueteId: e.id, detalhe: `${detalheTrocaCelula(t.ponto, t.data, t.turno, antes, depois)} (pedido de ${t.nome})` });
   avisar(estado.backend, avisoSubstituto(t, sub)); // notificação no celular do substituto
   avisar(estado.backend, avisoTrocaResolvida(t, sub)); // e no de quem pediu a troca
+  const avisoPar = avisoParceirosTroca(t, sub, parceiros); // e no de quem continua na equipe
+  if (avisoPar) avisar(estado.backend, avisoPar);
   estado.trocas = await estado.backend.listarTrocas(e.id);
   desenharEscala();
-  if (confirm(`Avisar ${sub.nome} também pelo WhatsApp agora?`)) {
-    window.open(urlWhats(sub, mensagemSubstituto(sub, t, lugarDaCelula(t.ponto, t.data, t.turno))), '_blank', 'noopener');
-  }
+  avisosDaTrocaPeloWhats(t, sub, parceiros, lugar);
+}
+
+/** Depois de autorizar: botões de WhatsApp para o substituto, o par e quem pediu (o aviso no celular já foi). */
+function avisosDaTrocaPeloWhats(t, sub, parceiros, lugar) {
+  const quemPediu = pubPorId(t.publicadorId) || { id: t.publicadorId, nome: t.nome };
+  const linhas = [
+    [sub, 'vai no lugar', mensagemSubstituto(sub, t, lugar)],
+    ...parceiros.map((p) => [p, 'vai junto (par)', mensagemParceiro(p, t, sub, lugar)]),
+    [quemPediu, 'pediu a troca', mensagemQuemPediu(t, sub, lugar)],
+  ].map(([pessoa, papel, texto]) => `
+    <li class="flex items-center justify-between gap-2 border rounded-lg p-2">
+      <span class="text-sm"><strong>${esc(pessoa.nome)}</strong><br><span class="text-xs text-slate-500">${papel}</span></span>
+      ${pessoa.telefone
+        ? `<a class="px-3 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold" href="${esc(urlWhats(pessoa, texto))}" target="_blank" rel="noopener">WhatsApp</a>`
+        : '<span class="text-xs text-slate-500 text-right">Sem telefone:<br>avise pessoalmente</span>'}
+    </li>`).join('');
+  abrirModal(`
+    <h2 class="font-bold mb-1">Troca autorizada ✅</h2>
+    <p class="text-sm text-slate-700 mb-3">${esc(sub.nome)} entrou no lugar de ${esc(t.nome)} · ${esc(lugar)}. Quem ativou os avisos já recebeu no celular. Avise também pelo WhatsApp:</p>
+    <ul class="space-y-2">${linhas}</ul>
+    <div class="text-right mt-4"><button class="px-4 py-2 rounded-lg bg-slate-200 text-sm font-semibold" data-acao="fechar-modal">Fechar</button></div>`);
 }
 
 export async function dispensarTroca(trocaId) {

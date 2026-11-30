@@ -140,6 +140,22 @@ export function avisoPedidoTroca(troca, enqueteId = null) {
 }
 
 /** Substituto escolhido: vai só para ele. */
+/** Troca autorizada: quem continua na equipe (o par) fica sabendo quem vai no lugar. */
+export function avisoParceirosTroca(troca, substituto, parceiros) {
+  if (!parceiros?.length) return null;
+  const lugar = `${curto(troca.data)}, ${troca.turno} – ${troca.ponto}`;
+  const porPublicador = {};
+  for (const p of parceiros) porPublicador[p.id] = `${troca.nome} não vai poder ir. ${substituto.nome} vai com você em ${lugar}.`;
+  return {
+    tipo: 'troca-par',
+    titulo: '🔄 Troca no seu horário',
+    corpo: `Houve uma troca na escala de ${lugar}.`,
+    url: '?aba=minha',
+    para: paraPublicadores(parceiros.map((p) => p.id)),
+    porPublicador,
+  };
+}
+
 export function avisoSubstituto(troca, substituto) {
   return {
     tipo: 'troca-substituto',
