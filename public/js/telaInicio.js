@@ -11,7 +11,7 @@ import { carregarMeusHorarios } from './telaMinha.js';
 import { rotuloDia } from './agenda.js';
 import { toISO, dataCurta } from './escala.js';
 import { calcularContadores } from './menu.js';
-import { novidadesVisiveis, naoLidas, validarNovidade, avisoNovidade, LIMITES_NOVIDADE } from './novidades.js';
+import { novidadesVisiveis, naoLidas, validarNovidade, avisoNovidade, LIMITES_NOVIDADE, FOTO_MAX, medidasReduzidas } from './novidades.js';
 import { avisar } from './notificacoes.js';
 import { registrar } from './telaAuditoria.js';
 
@@ -118,6 +118,8 @@ async function blocoNovidades() {
         ${org ? `<span class="flex gap-3 text-sm shrink-0"><button class="text-blue-700 underline" data-acao="editar-novidade" data-id="${esc(n.id)}">Editar</button><button class="text-red-600 underline" data-acao="excluir-novidade" data-id="${esc(n.id)}">Apagar</button></span>` : ''}
       </div>
       ${n.texto ? `<p class="text-sm text-slate-700 mt-1 whitespace-pre-line">${esc(n.texto)}</p>` : ''}
+      ${n.temFoto ? `<button class="novidade-foto" data-acao="ver-foto-novidade" data-id="${esc(n.id)}" aria-label="Ver a foto em tela cheia"><img data-foto-novidade="${esc(n.id)}" alt="Foto da novidade"></button>` : ''}
+      ${n.pdf ? `<a class="novidade-pdf" href="${esc(n.pdf)}" target="_blank" rel="noopener noreferrer">📄 Abrir PDF</a>` : ''}
       <p class="text-xs text-slate-500 mt-1">${esc(n.autorNome || '')}${n.criadoISO ? ` · ${dataCurta(toISO(new Date(n.criadoISO)))}` : ''}${n.ate ? ` · até ${dataCurta(n.ate)}` : ''}</p>
     </article>`;
   }).join('');
@@ -140,7 +142,83 @@ export async function renderInicio() {
   </div>`;
   const encher = async (id, fn) => { try { const el = $(id); const html = await fn(); if (el) el.innerHTML = html; } catch (e) { console.warn(id, e); } };
   await Promise.all([encher('#ini-agora', blocoAgora), encher('#ini-proximo', blocoProximo), encher('#ini-resumo', blocoResumo), encher('#ini-novidades', blocoNovidades)]);
+  carregarFotosDoMural();
 }
+
+/* ------------------------------------------------------------ fotos das novidades */
+
+// Fotos já baixadas nesta visita (id da novidade → base64), para não buscar de novo a cada volta ao Início.
+const fotosBaixadas = new Map();
+const urlDaFoto = (base64) => `data:image/jpeg;base64,${base64}`;
+
+/** Depois que o mural aparece, busca cada foto (uma por vez não trava a tela; elas chegam em paralelo). */
+function carregarFotosDoMural() {
+  document.querySelectorAll('img[data-foto-novidade]').forEach(async (img) => {
+    const id = img.dataset.fotoNovidade;
+    try {
+      if (!fotosBaixadas.has(id)) fotosBaixadas.set(id, await estado.backend.lerFotoNovidade(id));
+      const b64 = fotosBaixadas.get(id);
+      if (b64) img.src = urlDaFoto(b64); else img.closest('.novidade-foto')?.remove();
+    } catch (e) { console.warn('foto da novidade', e); img.closest('.novidade-foto')?.remove(); }
+  });
+}
+
+/** Foto em tela cheia (tocar fora ou no X fecha). */
+export function verFotoNovidade(id) {
+  const b64 = fotosBaixadas.get(id);
+  if (!b64) return;
+  abrirModal(`<div class="flex justify-end mb-2"><button class="text-slate-500 text-xl leading-none" data-acao="fechar-modal" aria-label="Fechar">✕</button></div>
+    <img class="foto-cheia" src="${urlDaFoto(b64)}" alt="Foto da novidade">`, 'max-w-3xl');
+}
+
+/**
+ * Diminui a foto no próprio celular antes de enviar: desenha num "canvas" (uma tela invisível)
+ * com o lado maior em até 1280 px e salva como JPEG. Se ainda ficar grande, tenta menor e mais leve.
+ * Devolve só o texto base64 (sem o "data:image/jpeg;base64," do começo).
+ */
+async function reduzirFoto(arquivo) {
+  // createImageBitmap já corrige a foto deitada (a orientação que a câmera grava no arquivo).
+  const imagem = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
+  for (const [lado, qualidade] of [[1280, 0.8], [1280, 0.65], [1024, 0.6], [800, 0.55]]) {
+    const { largura, altura } = medidasReduzidas(imagem.width, imagem.height, lado);
+    const canvas = document.createElement('canvas');
+    canvas.width = largura; canvas.height = altura;
+    canvas.getContext('2d').drawImage(imagem, 0, 0, largura, altura);
+    const base64 = canvas.toDataURL('image/jpeg', qualidade).split(',')[1];
+    if (base64.length <= FOTO_MAX) return base64;
+  }
+  throw new Error('foto grande demais');
+}
+
+// Foto escolhida no formulário: undefined = não mexeu; null = tirou a foto; texto = foto nova.
+let fotoDoFormulario;
+
+function mostrarPreviaFoto(base64) {
+  const caixa = $('#nv-foto-previa');
+  if (!caixa) return;
+  caixa.innerHTML = base64
+    ? `<img src="${urlDaFoto(base64)}" alt="Prévia da foto"><button type="button" class="text-sm text-red-600 underline" data-acao="tirar-foto-novidade">Tirar a foto</button>`
+    : '';
+}
+
+export async function escolherFotoNovidade(arquivo) {
+  if (!arquivo) return;
+  if (!arquivo.type.startsWith('image/')) return toast('Escolha uma foto (imagem).', 'erro');
+  try {
+    $('#nv-foto-previa').innerHTML = '<p class="text-sm text-slate-500">Preparando a foto…</p>';
+    fotoDoFormulario = await reduzirFoto(arquivo);
+    mostrarPreviaFoto(fotoDoFormulario);
+  } catch (e) {
+    console.warn(e); mostrarPreviaFoto(null);
+    toast('Não foi possível usar esta foto. Tente outra.', 'erro');
+  }
+}
+
+export function tirarFotoNovidade() { fotoDoFormulario = null; mostrarPreviaFoto(null); }
+
+document.addEventListener('change', (e) => {
+  if (e.target?.id === 'nv-foto') { escolherFotoNovidade(e.target.files?.[0]); e.target.value = ''; }
+});
 
 /* ------------------------------------------------------------ escrever novidade (servo / administrador) */
 
@@ -154,20 +232,38 @@ export function abrirNovidade(id) {
     <label class="text-sm font-medium" for="nv-ate">Mostrar até (opcional)</label>
     <input id="nv-ate" type="date" class="w-full border rounded-lg p-2 mb-2" value="${esc(n?.ate || '')}">
     <p class="text-xs text-slate-500 mb-2">Depois dessa data, a novidade sai do mural sozinha.</p>
+    <p class="text-sm font-medium">Foto (opcional)</p>
+    <label class="inline-block px-3 py-2 rounded-lg bg-slate-100 text-sm font-semibold cursor-pointer mb-2">📷 ${n?.temFoto ? 'Trocar a foto' : 'Adicionar foto'}
+      <input id="nv-foto" type="file" accept="image/*" class="sr-only"></label>
+    <div id="nv-foto-previa" class="nv-foto-previa"></div>
+    <label class="text-sm font-medium" for="nv-pdf">Link do PDF (opcional)</label>
+    <input id="nv-pdf" type="url" inputmode="url" class="w-full border rounded-lg p-2" maxlength="${LIMITES_NOVIDADE.pdf}" value="${esc(n?.pdf || '')}" placeholder="https://drive.google.com/…">
+    <p class="text-xs text-slate-500 mb-2">Suba o PDF no Google Drive, compartilhe como "Qualquer pessoa com o link" e cole o link aqui. Não use PDFs com telefones ou dados pessoais.</p>
     ${n ? '' : '<label class="flex items-center gap-2 text-sm"><input type="checkbox" id="nv-avisar" checked> Avisar todos no celular</label>'}
     <div class="flex justify-end gap-2 mt-4">
       <button class="px-4 py-2 rounded-lg bg-slate-100" data-acao="fechar-modal">Cancelar</button>
       <button class="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold" data-acao="salvar-novidade" data-id="${esc(n?.id || '')}">Publicar</button>
     </div>`);
+  fotoDoFormulario = undefined;
+  if (n?.temFoto && fotosBaixadas.get(n.id)) mostrarPreviaFoto(fotosBaixadas.get(n.id));
   $('#nv-titulo')?.focus();
 }
 
 export async function salvarNovidade(id) {
-  const dados = { titulo: $('#nv-titulo').value.trim(), texto: $('#nv-texto').value.trim(), ate: $('#nv-ate').value || null };
+  const dados = { titulo: $('#nv-titulo').value.trim(), texto: $('#nv-texto').value.trim(), ate: $('#nv-ate').value || null, pdf: $('#nv-pdf').value.trim() || null };
   const erro = validarNovidade(dados, hojeISO());
   if (erro) return toast(erro, 'erro');
   const avisarTodos = !id && $('#nv-avisar')?.checked;
-  const ok = await tentar(() => estado.backend.salvarNovidade({ ...dados, id: id || undefined, autorNome: estado.perfil.nome || '' }), 'Novidade publicada.');
+  const antes = id ? (estado.novidades || []).find((x) => x.id === id) : null;
+  const temFoto = fotoDoFormulario === undefined ? !!antes?.temFoto : !!fotoDoFormulario;
+  const ok = await tentar(async () => {
+    // A foto vai primeiro (com o id da novidade); assim o mural nunca mostra uma novidade com foto que ainda não chegou.
+    const idFinal = id || estado.backend.novoIdNovidade();
+    if (fotoDoFormulario) await estado.backend.salvarFotoNovidade(idFinal, fotoDoFormulario);
+    await estado.backend.salvarNovidade({ ...dados, temFoto, id: idFinal, nova: !id, autorNome: estado.perfil.nome || '' });
+    if (fotoDoFormulario === null && antes?.temFoto) await estado.backend.excluirFotoNovidade(idFinal).catch(() => {});
+    if (fotoDoFormulario !== undefined) fotosBaixadas.delete(idFinal);
+  }, 'Novidade publicada.');
   if (!ok) return;
   registrar({ area: 'novidades', acao: id ? 'Editou uma novidade' : 'Publicou uma novidade', alvo: dados.titulo });
   if (avisarTodos) avisar(estado.backend, avisoNovidade(dados));

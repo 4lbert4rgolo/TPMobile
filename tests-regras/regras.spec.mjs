@@ -436,3 +436,23 @@ test('novidades: servo e administrador escrevem; votante só lê', async () => {
   await assertSucceeds(getDocs(collection(como('vot'), 'novidades')));
   await assertFails(getDocs(collection(como('pend'), 'novidades')));
 });
+
+test('novidades: link do PDF só do Google Drive e foto separada com limite', async () => {
+  const pdf = 'https://drive.google.com/file/d/abc123/view?usp=sharing';
+  await assertSucceeds(addDoc(collection(como('servo'), 'novidades'), novidade('servo', { pdf, temFoto: true })));
+  await assertSucceeds(addDoc(collection(como('servo'), 'novidades'), novidade('servo', { pdf: null, temFoto: false })));
+  await assertFails(addDoc(collection(como('servo'), 'novidades'), novidade('servo', { pdf: 'https://exemplo.com/a.pdf' })), 'link de fora');
+  await assertFails(addDoc(collection(como('servo'), 'novidades'), novidade('servo', { pdf: 'https://drive.google.com.golpe.com/a' })));
+  await assertFails(addDoc(collection(como('servo'), 'novidades'), novidade('servo', { temFoto: 'sim' })));
+
+  const foto = (uid, base64 = 'QUJD') => ({ tipo: 'image/jpeg', base64, uid });
+  await assertSucceeds(setDoc(doc(como('servo'), 'novidadesFotos', 'n1'), foto('servo')));
+  await assertSucceeds(getDoc(doc(como('vot'), 'novidadesFotos', 'n1')));
+  await assertFails(getDoc(doc(como('pend'), 'novidadesFotos', 'n1')));
+  await assertFails(setDoc(doc(como('vot'), 'novidadesFotos', 'n2'), foto('vot')), 'votante não envia foto');
+  await assertFails(setDoc(doc(como('servo'), 'novidadesFotos', 'n3'), foto('adm')), 'em nome de outro');
+  await assertFails(setDoc(doc(como('servo'), 'novidadesFotos', 'n4'), { ...foto('servo'), tipo: 'image/png' }));
+  await assertFails(setDoc(doc(como('servo'), 'novidadesFotos', 'n5'), foto('servo', 'A'.repeat(700001))), 'grande demais');
+  await assertFails(deleteDoc(doc(como('vot'), 'novidadesFotos', 'n1')));
+  await assertSucceeds(deleteDoc(doc(como('adm'), 'novidadesFotos', 'n1')));
+});
