@@ -56,6 +56,7 @@ export function htmlMenu(abas) {
         <button class="menu-item" data-acao="abrir-avisos"><span class="menu-icone" aria-hidden="true">🔔</span>Avisos no celular</button>
         <button class="menu-item" data-acao="fonte">${rotuloFonte()}</button>
         <p class="menu-titulo">Sobre</p>
+        <button class="menu-item" data-acao="videos-ajuda"><span class="menu-icone" aria-hidden="true">▶️</span>Vídeos de ajuda</button>
         <button class="menu-item" data-acao="privacidade"><span class="menu-icone" aria-hidden="true">🔒</span>Privacidade e dados</button>
         <div class="menu-fim"><button class="menu-item menu-sair" data-acao="sair"><span class="menu-icone" aria-hidden="true">🚪</span>Sair</button></div>
       </nav>

@@ -229,6 +229,7 @@ export function renderLogin(modo = 'entrar') {
             <input id="colar-link" class="border rounded-lg p-2 text-sm flex-1" placeholder="Cole o link aqui" aria-label="Link pessoal" autocomplete="off">
             <button type="button" class="bg-slate-100 rounded-lg px-3 text-sm" data-acao="entrar-com-link">Entrar</button>
           </div>
+          <button type="button" class="link-video mt-3" data-acao="ver-video" data-id="como-votar">▶ Como votar (vídeo de 1min44)</button>
         </div>
       </div>
     </div>`;

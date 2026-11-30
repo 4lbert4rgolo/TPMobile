@@ -38,7 +38,10 @@ async function blocoAgora() {
         <button class="mt-3 px-4 py-2 rounded-lg bg-white border font-semibold" data-acao="aba" data-id="votar">Mudar meu voto</button></div>`
     : `<div class="cartao-inicio cartao-pendente"><p class="font-semibold">⏰ Falta o seu voto: ${esc(aberta.titulo)}</p>
         <p class="text-sm mt-1">Marque os horários em que você pode.${prazo}</p>
-        <button class="mt-3 px-5 py-2 rounded-lg bg-blue-600 text-white font-semibold" data-acao="aba" data-id="votar">Votar agora</button></div>`;
+        <div class="flex flex-wrap items-center gap-3 mt-3">
+          <button class="px-5 py-2 rounded-lg bg-blue-600 text-white font-semibold" data-acao="aba" data-id="votar">Votar agora</button>
+          <button class="link-video" data-acao="ver-video" data-id="como-votar">▶ Ver como votar</button>
+        </div></div>`;
 }
 
 async function blocoProximo() {

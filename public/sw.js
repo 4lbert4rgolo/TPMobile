@@ -13,7 +13,7 @@
 // são guardadas na primeira vez e usadas do aparelho depois.
 // Os dados (Firestore) e o login não passam por aqui: o próprio Firebase guarda o cache deles.
 
-const VERSAO = 'tpmobile-v3.19';
+const VERSAO = 'tpmobile-v3.20';
 const BIBLIOTECAS = 'tpmobile-bibliotecas-v1';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'favicon.png',
@@ -24,7 +24,7 @@ const ARQUIVOS = [
   'js/votoUnico.js',
   'js/relatorios.js', 'js/auditoria.js', 'js/telaAuditoria.js', 'js/trocas.js', 'js/importar.js', 'js/compartilhar.js',
   'js/notificacoes.js', 'js/telaNotificacoes.js', 'js/prazo.js', 'js/menu.js',
-  'js/novidades.js', 'js/telaInicio.js', 'js/acessos.js', 'js/falha-inicio.js', 'js/hoje.js', 'js/telaHoje.js', 'js/relatorioMes.js', 'js/telaRelatorio.js', 'js/restaurar.js',
+  'js/novidades.js', 'js/telaInicio.js', 'js/acessos.js', 'js/falha-inicio.js', 'js/hoje.js', 'js/videos.js', 'js/telaHoje.js', 'js/relatorioMes.js', 'js/telaRelatorio.js', 'js/restaurar.js',
   'js/data.js', 'js/escala.js', 'js/firebase-config.js',
   'css/tailwind.css', 'css/app.css', 'icons/icon-192.png',
 ];
@@ -66,7 +66,8 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Endereços internos do Firebase Hosting (/__/...) e .well-known: sempre da internet, sem guardar.
-  if (url.pathname.startsWith('/__/') || url.pathname.startsWith('/.well-known/')) return;
+  // Vídeos de ajuda também: são grandes e o player pede em pedaços (Range), então ficam fora da gaveta.
+  if (url.pathname.startsWith('/__/') || url.pathname.startsWith('/.well-known/') || url.pathname.startsWith('/videos/')) return;
 
   // Arquivos do app: primeiro a gaveta desta versão; se faltar algum, busca na internet e guarda.
   // A página (index.html) vem da gaveta mesmo com ?aba=... no endereço (links das notificações).
