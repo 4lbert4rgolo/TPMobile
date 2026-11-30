@@ -174,3 +174,12 @@ button[data-acao][disabled]:not(.chip-turno) { opacity: .45; cursor: not-allowed
 /* Relatório do mês (v3.19) */
 .rel-numero { font-size: 1.6rem; font-weight: 700; line-height: 1.2; color: #0c3b34; }
 .rel-mes { display: block; }
+
+/* ------------------------------------------------------------ vídeos de ajuda */
+.video-ajuda { width: 100%; max-height: 70vh; border-radius: 0.75rem; background: #0c3b34; aspect-ratio: 9 / 16; }
+.video-item { display: flex; gap: 0.75rem; align-items: center; width: 100%; text-align: left; padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; background: #fff; }
+.video-item:hover, .video-item:focus-visible { background: #f0fdf9; border-color: #0f766e; }
+.video-item img { width: 3.5rem; height: 6.2rem; object-fit: cover; border-radius: 0.5rem; flex-shrink: 0; }
+.video-item strong { display: block; font-size: 0.95rem; color: #0f172a; }
+.video-item small { display: block; font-size: 0.8rem; color: #475569; margin-top: 0.15rem; }
+.link-video { font-size: 0.875rem; font-weight: 600; color: #0f766e; text-decoration: underline; text-underline-offset: 2px; }

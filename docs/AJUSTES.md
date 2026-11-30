@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.19 (publicada em 30/11/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.20 (publicada em 30/11/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -33,6 +33,7 @@
 | 3.17 | Abertura bem mais rápida: arquivos do app vêm do aparelho, com troca de versão segura |
 | 3.18 | Internet fraca ou sem internet: abre com os dados do aparelho e sem pedir Ctrl+F5 |
 | 3.19 | Tela Hoje, relatório do mês (administrador), restaurar backup e ferramentas atualizadas |
+| 3.20 | Vídeos de ajuda dentro do app |
 
 ---
 
@@ -388,3 +389,11 @@ Sem versão nova do app (o site não mudou).
 Código: `hoje.js` / `telaHoje.js`, `relatorioMes.js` / `telaRelatorio.js`, `restaurar.js` (+ trecho em `dados.js`); testes em `tests/hoje.test.mjs`, `tests/relatorioMes.test.mjs` e `tests/restaurar.test.mjs`.
 
 **Depois do merge, no seu computador:** `git pull` e `npm install` (as ferramentas mudaram de versão). As regras do Firestore não mudaram.
+
+## v3.20 — Vídeos de ajuda dentro do app (30/11/2026)
+
+- **Vídeos de ajuda** (Menu > Sobre > Vídeos de ajuda): o "Como votar" para todos; os vídeos dos organizadores (criar a enquete, acompanhar a votação, montar e publicar a escala, pedidos de troca) para servos e administradores; "Cadastros e acessos" só para o administrador. Gravados no modo demonstração (nomes de exemplo), sem narração, no formato do celular.
+- **Atalhos para o "Como votar":** na tela de entrada (abaixo de "Recebeu um link pessoal?") e no aviso "Falta o seu voto" da tela Início.
+- Os vídeos ficam em `public/videos/` (cerca de 9 MB no total) e **não entram no cache do app**: só são baixados quando alguém toca para assistir. Precisam de internet.
+
+Código: `videos.js` (+ trechos em `app.js`, `shell.js`, `sessao.js`, `telaInicio.js`, `sw.js` e `app.css`); teste em `tests/videos.test.mjs`. Para regravar os vídeos quando o app mudar bastante, troque os arquivos `.mp4` e `.jpg` de `public/videos/` mantendo os mesmos nomes.

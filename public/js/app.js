@@ -22,6 +22,7 @@ import { abrirPrivacidade, baixarBackup, confirmarRestauracao, limparDadosAntigo
 import { normalizarPapel } from './data.js';
 import { filtrarLinhas } from './busca.js';
 import { baixarICS } from './telaMinha.js';
+import { abrirVideo, abrirVideosAjuda } from './videos.js';
 import {
   renderPontos, nomeDoPontoMudou, pontoAtivoMudou, adicionarPonto, moverPonto, removerPonto, desfazerPontos, salvarPontos,
 } from './telaPontos.js';
@@ -178,6 +179,8 @@ const acoes = {
   'relatorio-mes': (el) => { estado.relatorioMes = el.value; renderAba(); },
   'relatorio-excel': () => baixarRelatorioExcel(),
   'confirmar-restauracao': () => confirmarRestauracao(),
+  'ver-video': (el) => abrirVideo(el.dataset.id),
+  'videos-ajuda': () => { fecharMenu(); abrirVideosAjuda(estado.perfil?.papel); },
   'revogar-link': (el) => revogarLink(el.dataset.id),
   'perfil-link': (el) => mudarPerfilDoLink(el.dataset.id, el.value),
   'testar-link': async (el) => { await estado.backend.resgatarConvite(el.dataset.id); estado.aba = null; },
