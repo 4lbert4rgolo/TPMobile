@@ -4,15 +4,15 @@
 /** Ícone de cada seção (ajuda a achar pela figura, principalmente com letra grande). */
 export const ICONES = {
   inicio: '🏠', votar: '🗳️', minha: '📅', escala: '📋', enquetes: '📝', votos: '✅',
-  publicadores: '👥', pontos: '📍', usuarios: '🔑', links: '🔗', auditoria: '🕘',
+  publicadores: '👥', pontos: '📍', usuarios: '🔑', links: '🔗', auditoria: '🕘', hoje: '🕒', relatorio: '📊',
 };
 
 /** Grupos do menu, na ordem. Cada um só aparece se a pessoa tiver alguma seção dele. */
 export const GRUPOS = [
-  ['Para mim', ['inicio', 'votar', 'minha', 'escala']],
+  ['Para mim', ['inicio', 'hoje', 'votar', 'minha', 'escala']],
   ['Organizar a semana', ['enquetes', 'votos']],
   ['Cadastros', ['publicadores', 'pontos']],
-  ['Administração', ['usuarios', 'links', 'auditoria']],
+  ['Administração', ['usuarios', 'links', 'relatorio', 'auditoria']],
 ];
 
 /** [[título, [[id, rótulo], ...]], ...] só com as seções que a pessoa pode ver. */

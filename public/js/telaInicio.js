@@ -91,6 +91,7 @@ function blocoAtalhos() {
   return `<section><p class="titulo-bloco px-1">Atalhos</p><div class="grade-atalhos">
     ${atalho('🗳️', 'Votar', 'aba', 'data-id="votar"')}
     ${tem('minha') ? atalho('📅', 'Minha escala', 'aba', 'data-id="minha"') : ''}
+    ${atalho('📍', 'Quem está hoje', 'aba', 'data-id="hoje"')}
     ${atalho('📋', 'Escala completa', 'aba', 'data-id="escala"')}
     ${atalho('🔔', 'Avisos no celular', 'abrir-avisos')}
   </div></section>`;

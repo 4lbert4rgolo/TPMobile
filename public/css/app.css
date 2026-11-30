@@ -157,3 +157,20 @@ button[data-acao][disabled]:not(.chip-turno) { opacity: .45; cursor: not-allowed
 .novidade { padding: 0.75rem 0; border-top: 1px solid #eef2f1; }
 .novidade:first-of-type { border-top: 0; }
 .selo-novo { display: inline-block; background: #0f7a68; color: #fff; border-radius: 999px; padding: 0 0.45rem; font-size: 0.7rem; font-weight: 700; vertical-align: middle; }
+
+/* Tela "Hoje" (v3.19): horário de agora em destaque, próximos em bege, os que passaram apagados. */
+.hoje-lista { display: flex; flex-direction: column; gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
+.hoje-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; border: 1px solid #d3dedb; border-left-width: 4px; border-radius: 0.6rem; padding: 0.55rem 0.75rem; background: #fff; }
+.hoje-turno { font-weight: 600; min-width: 7rem; }
+.hoje-pessoas { flex: 1 1 10rem; }
+.hoje-agora { border-color: #0f7a68; background: #e6f5f1; }
+.hoje-proximo { border-color: #e6c48a; background: #fdf3e2; }
+.hoje-passou { opacity: 0.5; }
+.hoje-etiqueta { font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.55rem; border-radius: 999px; background: #0f7a68; color: #fff; }
+.hoje-proximo .hoje-etiqueta { background: #e6c48a; color: #5c3d0b; }
+.hoje-sem { color: #8a5a12; }
+.hoje-whats { text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* Relatório do mês (v3.19) */
+.rel-numero { font-size: 1.6rem; font-weight: 700; line-height: 1.2; color: #0c3b34; }
+.rel-mes { display: block; }

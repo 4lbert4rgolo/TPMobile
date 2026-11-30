@@ -8,6 +8,8 @@ import { MESES_DE_RETENCAO, enquetesAntigas } from './retencao.js';
 import { $, SEM_ACESSO, abrirModal, ehAdmin, erroAmigavel, esc, estado, fecharModal, tentar, toast } from './nucleo.js';
 import { registrar } from './telaAuditoria.js';
 import { renderApp } from './shell.js';
+import { PARTES, aplicarRestauracao, normalizarBackup, previaRestauracao } from './restaurar.js';
+import { carregarBase } from './sessao.js';
 
 /* ------------------------------------------------------------ privacidade */
 
@@ -103,6 +105,11 @@ function htmlDadosAdmin() {
         <p class="font-semibold">Backup</p>
         <p class="text-slate-700 mb-2">Baixa um arquivo com publicadores, enquetes, votos, escalas e usuários. O arquivo tem nomes e telefones: guarde em local seguro. Os links pessoais não entram (podem ser gerados de novo).</p>
         <button class="px-3 py-2 rounded-lg bg-blue-600 text-white font-semibold" data-acao="backup">Baixar backup</button>
+      </div>
+      <div class="bg-slate-50 rounded-lg p-3">
+        <p class="font-semibold">Restaurar backup</p>
+        <p class="text-slate-700 mb-2">Escolha um arquivo de backup (o baixado aqui ou o automático da pasta "TPMobile Backups" do Drive). Antes de gravar, o app mostra o que vai mudar e baixa um backup de agora. Nada é apagado: os registros do backup são gravados por cima dos de hoje e os que faltam são criados.</p>
+        <input type="file" id="arquivo-restaurar" accept=".json,application/json" class="text-sm">
       </div>
       <div class="bg-amber-50 rounded-lg p-3">
         <p class="font-semibold">Dados antigos (mais de ${MESES_DE_RETENCAO} meses)</p>
@@ -202,3 +209,97 @@ export async function limparDadosAntigos() {
     fecharModal(); abrirPrivacidade();
   }
 }
+
+/* ------------------------------------------------------------ restaurar backup */
+
+/** O administrador escolheu um arquivo: lê, confere o formato e mostra a prévia. */
+async function escolherArquivoRestauracao(arquivo) {
+  if (!ehAdmin() || !arquivo) return;
+  let backup;
+  try {
+    backup = normalizarBackup(JSON.parse(await arquivo.text()));
+  } catch (e) {
+    console.error(e);
+    return toast(e instanceof SyntaxError ? 'Este arquivo não é um backup válido (não é um .json do TPMobile).' : e.message, 'erro');
+  }
+  const atual = await tentar(async () => {
+    const [publicadores, enquetes, usuarios] = await Promise.all([
+      estado.backend.listarPublicadores(), estado.backend.listarEnquetes(), estado.backend.listarUsuarios(),
+    ]);
+    return { publicadores, enquetes, usuarios };
+  });
+  if (!atual) return;
+  const previa = previaRestauracao(backup, atual, estado.perfil.uid);
+  estado.restauracao = { backup, previa, arquivo: arquivo.name };
+  abrirModal(htmlPreviaRestauracao(backup, previa, arquivo.name), 'max-w-lg');
+}
+
+function htmlPreviaRestauracao(b, pv, nome) {
+  const quando = b.geradoEm ? new Date(b.geradoEm).toLocaleString('pt-BR') : 'data desconhecida';
+  const nomes = (lista) => (lista.length ? `: ${lista.slice(0, 8).map(esc).join(', ')}${lista.length > 8 ? ` e mais ${lista.length - 8}` : ''}` : '');
+  const linhas = {
+    publicadores: `${b.publicadores.length} no backup · ${pv.publicadores.novos.length} novo(s)${nomes(pv.publicadores.novos)} · ${pv.publicadores.alterados.length} alterado(s)${nomes(pv.publicadores.alterados)} · ${pv.publicadores.iguais} igual(is)`,
+    config: pv.config ? 'Pontos, horários e regras padrão do backup' : 'Não está no backup',
+    costumes: `${pv.costumes} publicador(es) com horário de costume`,
+    enquetes: `${pv.enquetes.novas.length} nova(s)${nomes(pv.enquetes.novas)} · ${pv.enquetes.existentes.length} já existem (serão sobrescritas)${nomes(pv.enquetes.existentes)} · ${pv.enquetes.votos} voto(s), ${pv.enquetes.escalas} escala(s), ${pv.enquetes.trocas} pedido(s) de troca`,
+    usuarios: pv.usuarios.mudam.length
+      ? `${pv.usuarios.mudam.length} perfil(is) mudam: ${pv.usuarios.mudam.slice(0, 6).map((u) => `${esc(u.nome)} (${esc(u.de)} → ${esc(u.para)})`).join(', ')}. Contas que não existem mais e a sua não mudam.`
+      : 'Nenhum perfil muda.',
+  };
+  const vazio = { config: !pv.config, costumes: !pv.costumes, usuarios: !pv.usuarios.mudam.length, publicadores: !b.publicadores.length, enquetes: !b.enquetes.length };
+  return `
+    <h2 class="text-lg font-bold mb-1">Restaurar backup</h2>
+    <p class="text-sm text-slate-600 mb-3">${esc(nome)} · ${esc(b.tipo)} · gerado em ${esc(quando)}</p>
+    <p class="text-sm mb-2 font-semibold">Escolha o que restaurar:</p>
+    <div class="space-y-2 mb-3">
+      ${PARTES.map(([id, rotulo]) => `
+        <label class="flex gap-2 items-start text-sm bg-slate-50 rounded-lg p-2 ${vazio[id] ? 'text-slate-500' : ''}">
+          <input type="checkbox" class="mt-1" data-parte="${id}" ${vazio[id] ? 'disabled' : id === 'usuarios' ? '' : 'checked'}>
+          <span><strong>${esc(rotulo)}</strong><br>${linhas[id]}</span>
+        </label>`).join('')}
+    </div>
+    <div class="bg-amber-50 text-amber-900 text-sm rounded-lg p-3 mb-3">
+      Nada é apagado. O que estiver no backup é gravado por cima do que existe hoje (mesmo publicador, mesma enquete).
+      Antes de gravar, o app baixa um backup de agora, para dar para voltar atrás.
+    </div>
+    <p id="progresso-restauracao" class="text-sm text-slate-700 mb-2" hidden></p>
+    <div class="flex justify-end gap-2">
+      <button class="px-3 py-2 rounded-lg border" data-acao="fechar-modal">Cancelar</button>
+      <button class="px-3 py-2 rounded-lg bg-red-600 text-white font-semibold" data-acao="confirmar-restauracao">Restaurar</button>
+    </div>`;
+}
+
+/** Botão "Restaurar" da prévia: baixa um backup de agora, grava e recarrega o app. */
+export async function confirmarRestauracao() {
+  const r = estado.restauracao;
+  if (!ehAdmin() || !r) return;
+  const partes = new Set([...document.querySelectorAll('#modal input[data-parte]:checked')].map((i) => i.dataset.parte));
+  if (!partes.size) return toast('Marque pelo menos uma parte para restaurar.', 'erro');
+  const nomes = PARTES.filter(([id]) => partes.has(id)).map(([, rotulo]) => `• ${rotulo}`).join('\n');
+  if (!confirm(`Restaurar do backup "${r.arquivo}":\n\n${nomes}\n\nUm backup de agora será baixado antes. Continuar?`)) return;
+  if (!(await baixarBackup())) return; // sem o backup de segurança, não grava nada
+
+  const progresso = document.getElementById('progresso-restauracao');
+  const botoes = document.querySelectorAll('#modal button');
+  botoes.forEach((b) => { b.disabled = true; });
+  if (progresso) progresso.hidden = false;
+  const res = await tentar(() => aplicarRestauracao(estado.backend, r.backup, partes, r.previa, (feito, total) => {
+    if (progresso) progresso.textContent = `Gravando… ${feito} de ${total}`;
+  }));
+  botoes.forEach((b) => { b.disabled = false; });
+  if (!res) return; // tentar() já mostrou o erro; o que foi gravado até ali fica gravado
+  registrar({ area: 'dados', acao: 'Restaurou um backup', alvo: r.arquivo, detalhe: `${PARTES.filter(([id]) => partes.has(id)).map(([, rotulo]) => rotulo).join('; ')} · ${res.gravados} registro(s)` });
+  estado.restauracao = null;
+  fecharModal();
+  await carregarBase();
+  renderApp();
+  toast(`Backup restaurado: ${res.gravados} registro(s) gravado(s).`);
+}
+
+// O campo de arquivo fica na tela de Privacidade e dados; o evento é ouvido aqui, uma vez só.
+document.addEventListener('change', (e) => {
+  if (e.target?.id === 'arquivo-restaurar') {
+    escolherArquivoRestauracao(e.target.files?.[0]);
+    e.target.value = ''; // permite escolher o mesmo arquivo de novo
+  }
+});

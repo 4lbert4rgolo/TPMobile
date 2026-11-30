@@ -11,13 +11,14 @@ import { $, SEM_ACESSO, erroAmigavel, estado, fecharModal, fonteGrande, gravarPr
 import { excluirPublicador, formularioPublicador, salvarPublicadorForm } from './publicadores.js';
 import { carregarBase, entrarComLink, iniciar, renderLogin } from './sessao.js';
 import { abrirMenu, fecharMenu, renderAba, renderApp } from './shell.js';
+import { baixarRelatorioExcel } from './telaRelatorio.js';
 import { atualizarResumoCelula, desenharEscala, editarCelula, enviarEscala, exportarExcel, gerarEscalaAcao, gravarCelula, imprimir, publicarEscala } from './telaEscala.js';
 import { excluirRegistroUsuario, reativarUsuario, removerAcesso, salvarUsuario } from './usuarios.js';
 import { alternarPontoVoto, alternarVoto, copiarPonto, votoPorPonto, votoSimples, marcarPonto, renderAreaVoto, salvarVoto, usarCostume } from './votar.js';
 import { abrirLembreteGrupo, avisarQuemFalta, lembrar, votarPor } from './votos.js';
 import { abrirAvisos, ativarAvisos, desativarAvisos, dispensarFaixa } from './telaNotificacoes.js';
 import { abrirNovidade, salvarNovidade, excluirNovidade } from './telaInicio.js';
-import { abrirPrivacidade, baixarBackup, limparDadosAntigos } from './dados.js';
+import { abrirPrivacidade, baixarBackup, confirmarRestauracao, limparDadosAntigos } from './dados.js';
 import { normalizarPapel } from './data.js';
 import { filtrarLinhas } from './busca.js';
 import { baixarICS } from './telaMinha.js';
@@ -173,6 +174,10 @@ const acoes = {
   'copiar-link': (el) => copiarLink(el.dataset.id),
   'whats-link': (el) => enviarLinkWhats(el.dataset.id),
   'atualizar-tela': () => { const f = document.getElementById('faixa-guardados'); if (f) f.hidden = true; renderAba(); },
+  'hoje-dia': (el) => { estado.hojeDia = el.dataset.id; renderAba(); },
+  'relatorio-mes': (el) => { estado.relatorioMes = el.value; renderAba(); },
+  'relatorio-excel': () => baixarRelatorioExcel(),
+  'confirmar-restauracao': () => confirmarRestauracao(),
   'revogar-link': (el) => revogarLink(el.dataset.id),
   'perfil-link': (el) => mudarPerfilDoLink(el.dataset.id, el.value),
   'testar-link': async (el) => { await estado.backend.resgatarConvite(el.dataset.id); estado.aba = null; },

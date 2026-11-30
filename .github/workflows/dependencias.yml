@@ -1,0 +1,30 @@
+# Auditoria das dependências (npm audit). Roda à mão (Actions > Dependências > Run workflow),
+# todo dia 1º do mês e quando o package.json muda. Só mostra o relatório: não muda nada sozinho.
+name: Dependências
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'package.json'
+      - '.github/workflows/dependencias.yml'
+  schedule:
+    - cron: '17 12 1 * *'
+
+jobs:
+  auditoria:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: npm audit (tudo)
+        run: npm audit || true
+      - name: npm audit (só o que vai para o site)
+        run: npm audit --omit=dev || true
+      - name: Versões mais novas disponíveis
+        run: npm outdated || true
+      - name: Falha se houver vulnerabilidade alta ou crítica
+        run: npm audit --audit-level=high
