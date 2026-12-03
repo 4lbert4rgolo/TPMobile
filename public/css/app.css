@@ -207,3 +207,136 @@ button[data-acao][disabled]:not(.chip-turno) { opacity: .45; cursor: not-allowed
 /* v3.25.1: classes usadas nas telas novas que não estão no tailwind.css pronto do repositório */
 .aviso-borda-vermelha { border: 1px solid #fecaca; }
 .lista-marcadores { list-style: disc; padding-left: 1.25rem; }
+
+/* =====================================================================================
+   v3.26: TEMA ESCURO
+   Ativado pela classe "tema-escuro" no <html> (js/tema-inicio.js). Só na tela: impressão continua clara.
+   Como o tailwind.css do repositório não é refeito, as cores das classes do Tailwind usadas no app
+   são sobrepostas aqui, uma por uma. Ao usar uma cor nova do Tailwind numa tela, acrescente a versão escura.
+   Paleta: fundo #0f1716 · cartões #17211f · realce #1e2a28 · bordas #2c3b38 · texto #e5edeb / #a7b5b2
+   ===================================================================================== */
+@media screen {
+  html.tema-escuro { color-scheme: dark; }
+  html.tema-escuro body { background: #0f1716; color: #e5edeb; }
+
+  /* Fundos */
+  html.tema-escuro .bg-slate-50 { background-color: #0f1716; }
+  html.tema-escuro .bg-slate-50\/95 { background-color: rgba(15, 23, 22, 0.95); }
+  html.tema-escuro .bg-white { background-color: #17211f; }
+  html.tema-escuro .bg-slate-100 { background-color: #1e2a28; }
+  html.tema-escuro .bg-slate-200 { background-color: #263533; }
+  html.tema-escuro .bg-blue-50 { background-color: #12302b; }
+  html.tema-escuro .bg-blue-100 { background-color: #17403a; }
+  html.tema-escuro .bg-amber-50 { background-color: #2b2212; }
+  html.tema-escuro .bg-amber-100 { background-color: #3a2d14; }
+  html.tema-escuro .bg-green-50 { background-color: #11291a; }
+  html.tema-escuro .bg-green-100 { background-color: #153520; }
+  html.tema-escuro .bg-red-50 { background-color: #34161a; }
+  html.tema-escuro .bg-red-100 { background-color: #4a1a1d; }
+
+  /* Textos */
+  html.tema-escuro .text-slate-800 { color: #e5edeb; }
+  html.tema-escuro .text-slate-700 { color: #d3dedb; }
+  html.tema-escuro .text-slate-600 { color: #a7b5b2; }
+  html.tema-escuro .text-slate-500 { color: #91a19d; }
+  html.tema-escuro .text-slate-400 { color: #7d8c89; }
+  html.tema-escuro .text-blue-700 { color: #4fd1b8; }
+  html.tema-escuro .text-blue-800 { color: #7fe0cc; }
+  html.tema-escuro .text-amber-700 { color: #f3c77a; }
+  html.tema-escuro .text-amber-800 { color: #f0c06a; }
+  html.tema-escuro .text-amber-900 { color: #f6d48f; }
+  html.tema-escuro .text-green-700 { color: #6ee7a0; }
+  html.tema-escuro .text-green-800 { color: #86efac; }
+  html.tema-escuro .text-red-600 { color: #f8a3a3; }
+  html.tema-escuro .text-red-700 { color: #fca5a5; }
+  html.tema-escuro .text-red-800 { color: #fecaca; }
+  /* Botões verdes e vermelhos continuam com texto branco */
+  html.tema-escuro .bg-blue-600.text-white, html.tema-escuro .bg-blue-700.text-white,
+  html.tema-escuro .bg-green-600.text-white, html.tema-escuro .bg-red-600.text-white { color: #fff; }
+
+  /* Bordas (o Tailwind usa uma cor cinza clara padrão) */
+  html.tema-escuro .border, html.tema-escuro .border-b, html.tema-escuro .border-t, html.tema-escuro .border-b-2,
+  html.tema-escuro .divide-y > :not([hidden]) ~ :not([hidden]) { border-color: #2c3b38; }
+  html.tema-escuro .border-blue-700 { border-color: #1eb39a; }
+  html.tema-escuro .border-amber-200 { border-color: #5c4718; }
+  html.tema-escuro .border-green-200 { border-color: #1f4d2e; }
+
+  /* Campos de formulário */
+  html.tema-escuro input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html.tema-escuro select, html.tema-escuro textarea { background-color: #0f1716; color: #e5edeb; border-color: #3a4a47; }
+  html.tema-escuro input::placeholder, html.tema-escuro textarea::placeholder { color: #6b7b78; }
+
+  /* Escala */
+  html.tema-escuro .tabela-escala th, html.tema-escuro .tabela-escala td { border-color: #2c3b38; }
+  html.tema-escuro .tabela-escala thead th { background: #0b2a25; }
+  html.tema-escuro .tabela-escala td.horario { background: #16302b; color: #cfe9e3; }
+  html.tema-escuro .tabela-escala tbody tr:nth-child(even) td:not(.horario):not(.celula-minha):not(.celula-bloqueio) { background: #1a2523; }
+  html.tema-escuro .tabela-escala td.celula-editavel:hover { background: #1d3a35 !important; }
+  html.tema-escuro .celula-minha { background: #134a40; }
+  html.tema-escuro .celula-bloqueio { background: #3a2d14; color: #f0c06a; }
+  html.tema-escuro .celula-vazia, html.tema-escuro .sep-escala { color: #6b7b78; }
+
+  /* Botões de horário (votar) */
+  html.tema-escuro .chip-turno { background: #17211f; border-color: #3a4a47; color: #e5edeb; }
+  html.tema-escuro .chip-turno[aria-pressed="true"] { background: #0f7a68; border-color: #1eb39a; color: #fff; }
+  html.tema-escuro .chip-turno[disabled] { background: #1e2a28; color: #6b7b78; }
+
+  /* Menu */
+  html.tema-escuro .menu-painel { background: #17211f; color: #e5edeb; }
+  html.tema-escuro .menu-topo, html.tema-escuro .menu-fim { border-color: #2c3b38; }
+  html.tema-escuro .menu-fechar { color: #a7b5b2; }
+  html.tema-escuro .menu-fechar:hover, html.tema-escuro .menu-item:hover, html.tema-escuro .mais-opcoes-menu button:hover { background: #1e2a28; }
+  html.tema-escuro .menu-titulo, html.tema-escuro .titulo-bloco { color: #8fa09c; }
+  html.tema-escuro .menu-item { color: #e5edeb; }
+  html.tema-escuro .menu-item.ativo { background: #134a40; color: #7fe0cc; }
+  html.tema-escuro .menu-sair { color: #fca5a5; }
+  html.tema-escuro .menu-sair:hover { background: #34161a; }
+  html.tema-escuro .menu-contador { background: #2b2212; color: #f0c06a; border-color: #5c4718; }
+
+  /* Barra de baixo (celular) */
+  html.tema-escuro .barra-baixo { background: #17211f; border-top-color: #2c3b38; box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4); }
+  html.tema-escuro .barra-item { color: #a7b5b2; }
+  html.tema-escuro .barra-item.ativo { color: #7fe0cc; background: #12302b; }
+  html.tema-escuro .barra-ponto { border-color: #17211f; }
+
+  /* Faixas e avisos */
+  html.tema-escuro .faixa-offline { background: #2b2212; color: #f0c06a; border-bottom-color: #5c4718; }
+  html.tema-escuro .faixa-avisos { background: #12302b; border-color: #1f4d45; color: #cfe9e3; }
+  html.tema-escuro .aviso-borda-vermelha { border-color: #6b2a2d; }
+
+  /* Tela Início */
+  html.tema-escuro .cartao-inicio { background: #17211f; border-color: #2c3b38; box-shadow: none; }
+  html.tema-escuro .cartao-pendente { background: #2b2212; border-color: #5c4718; color: #f6d48f; }
+  html.tema-escuro .cartao-ok { background: #12302b; border-color: #1f4d45; color: #cfe9e3; }
+  html.tema-escuro .linha-resumo:hover { background: #1e2a28; }
+  html.tema-escuro .atalho { background: #17211f; border-color: #2c3b38; color: #cfe9e3; }
+  html.tema-escuro .atalho:hover { background: #12302b; }
+  html.tema-escuro .novidade { border-top-color: #2c3b38; }
+  html.tema-escuro .novidade-foto img, html.tema-escuro .nv-foto-previa img { border-color: #2c3b38; background: #1e2a28; }
+  html.tema-escuro .novidade-pdf { background: #12302b; color: #7fe0cc; border-color: #1f4d45; }
+
+  /* Tela Hoje e relatório */
+  html.tema-escuro .hoje-item { background: #17211f; border-color: #2c3b38; }
+  html.tema-escuro .hoje-agora { background: #12302b; border-color: #1eb39a; }
+  html.tema-escuro .hoje-proximo { background: #2b2212; border-color: #5c4718; }
+  html.tema-escuro .hoje-sem { color: #f0c06a; }
+  html.tema-escuro .rel-numero { color: #cfe9e3; }
+
+  /* Vídeos de ajuda */
+  html.tema-escuro .video-item { background: #17211f; border-color: #2c3b38; }
+  html.tema-escuro .video-item:hover, html.tema-escuro .video-item:focus-visible { background: #12302b; border-color: #1eb39a; }
+  html.tema-escuro .video-item strong { color: #e5edeb; }
+  html.tema-escuro .video-item small { color: #a7b5b2; }
+  html.tema-escuro .link-video { color: #4fd1b8; }
+
+  /* Código pessoal (v3.25) */
+  html.tema-escuro .campo-codigo { background: #0f1716; color: #e5edeb; border-color: #1eb39a; }
+  html.tema-escuro .campo-codigo::placeholder { color: #4d5f5b; }
+  html.tema-escuro .codigo-grande { background: #12302b; color: #cfe9e3; }
+
+  /* Avisos rápidos (toast): destacados do fundo escuro */
+  html.tema-escuro .bg-slate-800 { background-color: #2c3d3a; box-shadow: 0 0 0 1px #46605b, 0 8px 20px rgba(0, 0, 0, 0.45); }
+
+  /* Rodapé: um pouco mais escuro que no tema claro */
+  html.tema-escuro .rodape-site { background: #0b2a25; }
+}

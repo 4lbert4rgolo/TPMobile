@@ -7,7 +7,7 @@ import { abrirImportacao, previaImportacao, confirmarImportacao, baixarModeloImp
 import { filtrarAuditoria, abrirHistoricoEscala } from './telaAuditoria.js';
 import { instalarApp } from './instalar.js';
 import { copiarCodigo, copiarLink, criarLinkPara, mostrarMeuCodigo, enviarLinkWhats, gerarTodosLinks, mudarPerfilDoLink, revogarLink } from './links.js';
-import { $, SEM_ACESSO, erroAmigavel, estado, fecharModal, fonteGrande, gravarPref, pubPorId, rotuloFonte, tentar, toast } from './nucleo.js';
+import { $, SEM_ACESSO, erroAmigavel, estado, fecharModal, fonteGrande, gravarPref, proximoTema, pubPorId, rotuloFonte, rotuloTema, temaAtual, tentar, toast } from './nucleo.js';
 import { excluirPublicador, formularioPublicador, salvarPublicadorForm } from './publicadores.js';
 import { carregarBase, entrarComCodigo, iniciar, renderLogin } from './sessao.js';
 import { abrirMenu, fecharMenu, renderAba, renderApp } from './shell.js';
@@ -43,7 +43,7 @@ const acoes = {
   'limpar-antigos': limparDadosAntigos,
   'fechar-menu-fundo': (el, e) => { if (e.target === el) fecharMenu(); },
   sair: () => {
-    if (estado.perfil?.conviteId && !confirm('Se sair, você vai precisar tocar no seu link pessoal outra vez para entrar. Sair mesmo?')) return;
+    if (estado.perfil?.conviteId && !confirm('Se sair, você vai precisar do seu link ou do seu código (Menu > Meu código de acesso) para entrar de novo. Sair mesmo?')) return;
     estado.backend.sair();
   },
   fonte: () => {
@@ -51,6 +51,14 @@ const acoes = {
     document.documentElement.classList.toggle('fonte-grande', grande);
     gravarPref('fonte', grande ? 'grande' : 'normal');
     document.querySelectorAll('[data-acao=fonte]').forEach((b) => { b.textContent = rotuloFonte(); });
+  },
+  // v3.26: troca o tema na ordem claro -> escuro -> automático.
+  tema: () => {
+    const novo = proximoTema(temaAtual());
+    gravarPref('tema', novo);
+    window.__aplicarTema?.(novo);
+    document.querySelectorAll('[data-acao=tema]').forEach((b) => { b.textContent = rotuloTema(novo); });
+    toast(novo === 'auto' ? 'Tema automático: segue o tema do seu celular.' : `Tema ${novo}.`);
   },
   'entrar-demo': (el) => estado.backend.entrarDemo(el.dataset.id),
   'reiniciar-demo': () => { if (confirm('Voltar aos dados de exemplo?')) { estado.backend.reiniciarDemo(); location.reload(); } },

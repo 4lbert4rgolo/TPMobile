@@ -2,7 +2,7 @@ import { renderEnquetes } from './enquetes.js';
 import { faixaNotificacoes } from './telaNotificacoes.js';
 import { botaoInstalar } from './instalar.js';
 import { renderLinks } from './links.js';
-import { $, SEM_ACESSO, ehOrganizador, erroAmigavel, esc, estado, rotuloFonte } from './nucleo.js';
+import { $, SEM_ACESSO, ehOrganizador, erroAmigavel, esc, estado, rotuloFonte, rotuloTema } from './nucleo.js';
 import { renderPublicadores } from './publicadores.js';
 import { faixaDemo, telaPendente } from './sessao.js';
 import { renderEscala } from './telaEscala.js';
@@ -55,6 +55,7 @@ export function htmlMenu(abas) {
         ${botaoInstalar('menu-item')}
         <button class="menu-item" data-acao="abrir-avisos"><span class="menu-icone" aria-hidden="true">🔔</span>Avisos no celular</button>
         <button class="menu-item" data-acao="fonte">${rotuloFonte()}</button>
+        <button class="menu-item" data-acao="tema">${rotuloTema()}</button>
         ${estado.perfil?.conviteId ? '<button class="menu-item" data-acao="meu-codigo"><span class="menu-icone" aria-hidden="true">🔑</span>Meu código de acesso</button>' : ''}
         <p class="menu-titulo">Sobre</p>
         <button class="menu-item" data-acao="videos-ajuda"><span class="menu-icone" aria-hidden="true">▶️</span>Vídeos de ajuda</button>

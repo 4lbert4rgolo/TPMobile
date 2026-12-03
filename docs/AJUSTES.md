@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.25.1 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.26 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -40,6 +40,7 @@
 | 3.24 | Aviso dos links de Administrador e limpeza das marcas do script |
 | 3.25 | Código pessoal e nova tela de entrada (sem "Criar conta") |
 | 3.25.1 | Cores verdes de volta (o GitHub não refaz mais o CSS) |
+| 3.26 | Tema claro, escuro ou automático |
 
 ---
 
@@ -483,3 +484,13 @@ Código: `codigo.js` (novo: `gerarCodigo`, `lerEntrada`, `formatarCodigo`, `mens
 - **Problema:** depois da v3.25 o site ficou com cores misturadas (botões azuis e header verde). A esteira da v3.23 refazia o `tailwind.css` no GitHub (`npm run css`), mas o verde do app não estava no `tailwind.config.js`, só no `tailwind.css` pronto do repositório. Refeito, o arquivo voltava para o azul padrão do Tailwind.
 - **Correção:** o deploy não refaz mais o CSS (publica o `tailwind.css` do repositório, que é verde). As cores verdes também foram para o `tailwind.config.js`, e o `npm run verificar` agora trava a publicação se o botão principal (`bg-blue-600`) não for o verde `rgb(15 122 104)`.
 - Quatro classes usadas nas telas novas e que não existiam no `tailwind.css` (aviso vermelho dos links de Administrador e janela do voto perdido) foram trocadas por classes que existem ou por classes do `app.css`.
+
+---
+## v3.26 — Tema claro, escuro ou automático (03/12/2026)
+
+- **Menu > Preferências > Tema** (e também no alto da tela de entrada): cada toque troca entre **claro → escuro → automático**. O automático segue o tema do celular ou do computador, e troca junto se o celular mudar com o app aberto. A escolha fica guardada no aparelho; o padrão continua **claro**.
+- O tema é aplicado **antes** de a página aparecer (`js/tema-inicio.js`, no `<head>`), para o app não piscar branco ao abrir no escuro. A cor da barra do celular acompanha o tema.
+- **Imagem, PDF e impressão da escala continuam claros** em qualquer tema (são desenhados com cores fixas; as cores escuras valem só na tela).
+- Como o `tailwind.css` do repositório não é refeito (v3.25.1), as cores escuras são sobrepostas no fim do `css/app.css`, classe por classe. O teste `tests/tema.test.mjs` confere que toda cor clara do Tailwind usada no app tem a versão escura. **Ao usar uma cor nova do Tailwind, acrescente a versão escura no `app.css`.**
+
+Código: `tema-inicio.js` (novo), `nucleo.js` (`TEMAS`, `temaAtual`, `proximoTema`, `rotuloTema`), `app.js` (ação `tema`), `shell.js` (menu), `sessao.js` (tela de entrada), `index.html`, `sw.js`, `css/app.css`; teste em `tests/tema.test.mjs`. As regras do Firestore **não** mudaram.

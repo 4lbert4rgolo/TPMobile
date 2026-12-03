@@ -36,6 +36,11 @@ export const lerPref = (k) => { try { return localStorage.getItem(`tp:pref:${k}`
 export const gravarPref = (k, v) => { try { localStorage.setItem(`tp:pref:${k}`, v); } catch { /* sem armazenamento */ } };
 export const fonteGrande = () => document.documentElement.classList.contains('fonte-grande');
 export const rotuloFonte = () => (fonteGrande() ? 'A− Letras normais' : 'A+ Letras maiores');
+// Tema (v3.26): "claro" (padrão), "escuro" ou "auto" (segue o celular). Quem aplica é o js/tema-inicio.js.
+export const TEMAS = ['claro', 'escuro', 'auto'];
+export const temaAtual = () => (TEMAS.includes(lerPref('tema')) ? lerPref('tema') : 'claro');
+export const proximoTema = (atual) => TEMAS[(TEMAS.indexOf(atual) + 1) % TEMAS.length];
+export const rotuloTema = (t = temaAtual()) => ({ claro: '☀️ Tema: claro', escuro: '🌙 Tema: escuro', auto: '🌓 Tema: automático' }[t]);
 export const tokenDoLink = () => (/^#convite-([a-f0-9]{32})$/.exec(location.hash) || [])[1] || null;
 
 export const ehOrganizador = () => ORGANIZADORES.includes(estado.perfil?.papel);

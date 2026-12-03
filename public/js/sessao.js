@@ -1,5 +1,5 @@
 import { botaoInstalar, pedirArmazenamentoPersistente } from './instalar.js';
-import { $, SEM_ACESSO, ehOrganizador, erroAmigavel, estado, lerPref, rotuloFonte, toast, tokenDoLink } from './nucleo.js';
+import { $, SEM_ACESSO, ehOrganizador, erroAmigavel, estado, lerPref, rotuloFonte, rotuloTema, toast, tokenDoLink } from './nucleo.js';
 import { renderApp } from './shell.js';
 import { renovarAvisos } from './telaNotificacoes.js';
 import { conferirVotosPendentes } from './votar.js';
@@ -204,7 +204,7 @@ export function renderLogin(modo = 'codigo') {
     ${faixaDemo()}
     <div class="flex items-center justify-center p-4" style="min-height:calc(100vh - 100px)">
       <div class="bg-white rounded-2xl shadow-lg w-full max-w-md p-6">
-        <div class="text-right">${botaoInstalar('text-xs underline text-slate-600 mr-3')}<button class="text-xs underline text-slate-600" data-acao="fonte">${rotuloFonte()}</button></div>
+        <div class="text-right">${botaoInstalar('text-xs underline text-slate-600 mr-3')}<button class="text-xs underline text-slate-600 mr-3" data-acao="tema">${rotuloTema()}</button><button class="text-xs underline text-slate-600" data-acao="fonte">${rotuloFonte()}</button></div>
         <h1 class="text-xl font-bold text-blue-800 text-center">Gestor de Escalas de Carrinho</h1>
         <p class="text-sm text-slate-500 text-center mb-5">Testemunho Público</p>
         ${estado.avisoLink ? `<div class="bg-red-50 text-red-800 text-sm rounded-lg p-3 mb-4">${estado.avisoLink === 'invalido'
