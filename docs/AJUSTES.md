@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.23 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.24 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -37,6 +37,7 @@
 | 3.21 | Troca autorizada pelo organizador e aviso ao par |
 | 3.22 | Novidades com foto e link de PDF |
 | 3.23 | Correções da revisão de bugs e esteira única de publicação |
+| 3.24 | Aviso dos links de Administrador e limpeza das marcas do script |
 
 ---
 
@@ -444,3 +445,15 @@ Automação:
 Código: `votoPendente.js` (novo), `votar.js` (`avisarVotosPerdidos`, `conferirVotosPendentes`), `sessao.js`, `enquetes.js`, `telaEscala.js`, `data.js` (`atualizarEnquete`, `getEnqueteDoServidor`, `esperarEnvios`, `prazoEm`), `restaurar.js` (`nivelDoPerfil`), `dados.js`, `links.js` (`gerarTodosLinks` com trava), `firestore.rules` (`votacaoAceitaVoto`); testes em `tests/votoPendente.test.mjs`, `tests/restaurar.test.mjs` e `tests-regras/regras.spec.mjs`.
 
 **Depois do merge, no seu computador:** `git pull` e **`npm run deploy:regras`** (as regras mudaram), a não ser que a publicação das regras pelo GitHub já esteja ligada.
+
+---
+## v3.24 — Aviso dos links de Administrador e limpeza das marcas do script (03/12/2026)
+
+Etapa 2 do plano de 03/12/2026 (`docs/MELHORIAS.md`).
+
+- **Aviso dos links de Administrador:** na tela **Links de acesso** aparece uma caixa vermelha listando quem tem link de **Administrador** (acesso total, sem senha). O texto orienta a passar a pessoa para e-mail e senha e deixar o link como Votante ou Servo Ministerial. Se não houver nenhum link de Administrador, a caixa não aparece.
+- **Limpeza das marcas do aviso de prazo:** cada aviso de prazo deixava uma marca `prazoAvisado-...` nas propriedades do Apps Script, e nada apagava. Agora a rotina diária (18h) apaga as marcas de enquetes que já não estão abertas (`limparMarcasPrazo_`).
+
+Código: `acessos.js` (`linksDeAdministrador`), `links.js` (caixa de aviso), `scripts/apps-script/Notificacoes.gs` (`limparMarcasPrazo_`, chamada em `rotinaDiaria_`); teste em `tests/acessos.test.mjs`.
+
+**Depois do merge:** atualizar o `Notificacoes.gs` no Apps Script (copiar o conteúdo novo por cima do antigo e salvar). As regras do Firestore **não** mudaram.

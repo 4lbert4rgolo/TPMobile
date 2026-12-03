@@ -17,6 +17,16 @@ export function papelDoConvite(convite) {
 }
 
 /**
+ * Links que dão acesso de Administrador sem senha (v3.24), em ordem alfabética.
+ * Quem tiver um desses links (até encaminhado) pode mudar tudo no app, por isso a tela de Links avisa.
+ */
+export function linksDeAdministrador(convites = []) {
+  return convites
+    .filter((cv) => cv && cv.ativo !== false && papelDoConvite(cv) === 'admin')
+    .sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+}
+
+/**
  * Agrupa os usuários: cada link pessoal vira UMA linha, não importa em quantos aparelhos foi aberto.
  * Contas de e-mail continuam uma linha cada.
  * Cada grupo traz: id (o primeiro uid, usado nos botões), uids (todos), aparelhos, papel,

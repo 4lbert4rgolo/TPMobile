@@ -13,7 +13,7 @@
 // são guardadas na primeira vez e usadas do aparelho depois.
 // Os dados (Firestore) e o login não passam por aqui: o próprio Firebase guarda o cache deles.
 
-const VERSAO = 'tpmobile-v3.23';
+const VERSAO = 'tpmobile-v3.24';
 const BIBLIOTECAS = 'tpmobile-bibliotecas-v1';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'favicon.png',

@@ -3,7 +3,7 @@ import { registrar } from './telaAuditoria.js';
 import { renderAba } from './shell.js';
 import { recarregarUsuarios, dataHora } from './usuarios.js';
 import { PAPEIS } from './data.js';
-import { PAPEIS_LINK, papelDoConvite, contasDeEmailDo } from './acessos.js';
+import { PAPEIS_LINK, papelDoConvite, contasDeEmailDo, linksDeAdministrador } from './acessos.js';
 import { urlWhats } from './votos.js';
 import { campoBusca, textoBusca } from './busca.js';
 
@@ -25,6 +25,15 @@ export async function renderLinks() {
   const semLink = lista.filter((p) => !porPub.has(p.id) && !contasDeEmailDo(p.id, estado.usuarios).length).length;
   const opcoesPerfil = (atual) => PAPEIS_LINK.map((v) => `<option value="${v}" ${v === atual ? 'selected' : ''}>${PAPEIS[v]}</option>`).join('');
   const demo = estado.backend.modo === 'demo';
+  // v3.24: lista quem tem link de Administrador (acesso total sem senha), para o administrador revisar.
+  const admins = linksDeAdministrador(estado.convites);
+  const avisoAdmins = admins.length ? `
+    <div class="bg-red-50 border border-red-200 text-red-900 text-sm rounded-lg p-3 mb-4" role="alert">
+      <strong>⚠️ ${admins.length} link(s) de Administrador sem senha:</strong> ${admins.map((cv) => esc(cv.nome || 'sem nome')).join(', ')}.
+      Quem receber um desses links, mesmo encaminhado, pode mudar tudo no app.
+      O mais seguro é a pessoa entrar com <strong>e-mail e senha</strong> (Menu &gt; Usuários) e o link voltar para <strong>Votante</strong> ou <strong>Servo Ministerial</strong>.
+      Se não der, mantenha o link só com ela e revogue se perder o celular.
+    </div>` : '';
 
   c.innerHTML = `
     <h2 class="text-lg font-bold mb-1">Links de acesso</h2>
@@ -34,6 +43,7 @@ export async function renderLinks() {
       Um link de Administrador dá acesso a tudo sem senha: use só para quem não consegue entrar com e-mail.
       Se um link for parar em mãos erradas, toque em <strong>Revogar</strong>: ele para de funcionar e os aparelhos que o usavam saem.
     </div>
+    ${avisoAdmins}
     ${campoBusca('Buscar publicador')}
     <div class="mb-3"><button class="bg-blue-600 text-white rounded-lg px-4 py-2 font-semibold ${semLink ? '' : 'opacity-50'}" data-acao="gerar-todos-links" ${semLink ? '' : 'disabled'}>Gerar links para quem ainda não tem (${semLink})</button></div>
     <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">

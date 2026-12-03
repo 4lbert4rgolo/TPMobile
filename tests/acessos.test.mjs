@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PAPEIS_LINK, papelDoConvite, agruparUsuarios, contasDeEmailDo, planoDeUnificacao } from '../public/js/acessos.js';
+import { linksDeAdministrador, PAPEIS_LINK, papelDoConvite, agruparUsuarios, contasDeEmailDo, planoDeUnificacao } from '../public/js/acessos.js';
 
 test('perfil do link: votante, servo ou admin; link antigo (sem campo) vale como votante', () => {
   assert.deepEqual(PAPEIS_LINK, ['votante', 'servo', 'admin']);
@@ -81,4 +81,16 @@ test('unificar: link desativado ou todos removidos não mudam nada', () => {
     [{ id: 'L1', ativo: false }, { id: 'L2', ativo: false }],
   );
   assert.deepEqual(plano, { usuarios: [], convites: [] });
+});
+
+test('linksDeAdministrador (v3.24): só links ativos de Administrador (inclui o antigo "anciao"), em ordem alfabética', () => {
+  const convites = [
+    { id: 'a', nome: 'Zé', papel: 'admin', ativo: true },
+    { id: 'b', nome: 'Ana', papel: 'anciao', ativo: true },
+    { id: 'c', nome: 'Bia', papel: 'servo', ativo: true },
+    { id: 'd', nome: 'Caio', ativo: true },
+    { id: 'e', nome: 'Dani', papel: 'admin', ativo: false },
+  ];
+  assert.deepEqual(linksDeAdministrador(convites).map((c) => c.id), ['b', 'a']);
+  assert.deepEqual(linksDeAdministrador(), []);
 });

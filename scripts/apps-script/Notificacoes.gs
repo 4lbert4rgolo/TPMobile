@@ -134,6 +134,29 @@ function rotinaDiaria_() {
   props.setProperty('rotinaDiaria', hoje);                 // marca antes: se der erro, não repete o envio
   try { lembrarVespera_(); } catch (e) { console.warn('Lembrete da véspera: ' + e.message); }
   try { avisarPrazo_(); } catch (e) { console.warn('Aviso do prazo: ' + e.message); }
+  try { limparMarcasPrazo_(); } catch (e) { console.warn('Limpeza das marcas do prazo: ' + e.message); }
+}
+
+/**
+ * v3.24: apaga as marcas "prazoAvisado-<enquete>-<prazo>" de enquetes que já não estão abertas.
+ * Cada aviso de prazo deixa uma marca nas propriedades do script (para não avisar duas vezes);
+ * sem esta limpeza elas se acumulavam para sempre, até bater no limite de espaço do Apps Script.
+ * As marcas de enquetes ainda abertas ficam (o aviso não pode repetir).
+ */
+function limparMarcasPrazo_() {
+  const props = PropertiesService.getScriptProperties();
+  const abertas = {};
+  consultar_('enquetes', 'status', 'EQUAL', { stringValue: 'aberta' }, 50).forEach(function (e) { abertas[e._id] = true; });
+  let apagadas = 0;
+  Object.keys(props.getProperties()).forEach(function (chave) {
+    if (chave.indexOf('prazoAvisado-') !== 0) return;
+    // O id da enquete (gerado pelo Firestore) não tem hífen; o que vem depois é a data do prazo.
+    const enqueteId = chave.slice('prazoAvisado-'.length).split('-')[0];
+    if (abertas[enqueteId]) return;
+    props.deleteProperty(chave);
+    apagadas += 1;
+  });
+  if (apagadas) console.log('Marcas de aviso do prazo apagadas: ' + apagadas);
 }
 
 /** Para testar o lembrete da véspera agora (sem esperar as 18h). */
