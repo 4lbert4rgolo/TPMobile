@@ -4,11 +4,11 @@ import { abrirModal, esc } from './nucleo.js';
 
 /** Lista de vídeos. "para": quem vê ('todos', 'organizadores' = servo e admin, 'admin'). */
 export const VIDEOS = [
-  { id: 'como-votar', titulo: 'Como votar', duracao: '1min44', para: 'todos', resumo: 'Votar, ver a sua escala, guardar na agenda e pedir troca.' },
+  { id: 'como-votar', titulo: 'Como votar', duracao: '1min45', para: 'todos', resumo: 'Votar, ver a sua escala, guardar na agenda e pedir troca.' },
   { id: 'org-1-enquete', titulo: '1. Criar a enquete da semana', duracao: '1min09', para: 'organizadores', resumo: 'Datas, prazo, dias sem carrinho, reuniões e avisar no grupo.' },
   { id: 'org-2-votacao', titulo: '2. Acompanhar a votação', duracao: '45s', para: 'organizadores', resumo: 'Quem falta, lembrar e lançar votos por alguém.' },
   { id: 'org-3-escala', titulo: '3. Montar e publicar a escala', duracao: '51s', para: 'organizadores', resumo: 'Gerar, ajustar, publicar e enviar no grupo.' },
-  { id: 'org-4-trocas', titulo: '4. Pedidos de troca', duracao: '34s', para: 'organizadores', resumo: 'Escolher quem entra no lugar de quem pediu.' },
+  { id: 'org-4-trocas', titulo: '4. Pedidos de troca', duracao: '35s', para: 'organizadores', resumo: 'Escolher quem entra no lugar de quem pediu.' },
   { id: 'org-5-cadastros', titulo: '5. Cadastros e acessos', duracao: '1min', para: 'admin', resumo: 'Publicadores, pontos, links, usuários, relatório e backup.' },
 ];
 
