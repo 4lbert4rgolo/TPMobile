@@ -247,7 +247,7 @@ export function renderLogin(modo = 'codigo') {
           <p class="text-sm text-slate-500 text-center mt-3">Ou toque no link que você recebeu no WhatsApp.</p>`}`}
         <div class="mt-5 pt-4 border-t text-center space-y-2">
           ${!demo && !porEmail ? '<button type="button" class="text-sm text-blue-700 underline" data-acao="modo-login" data-id="email">Entrar com e-mail e senha</button><br>' : ''}
-          <button type="button" class="link-video" data-acao="ver-video" data-id="como-votar">▶ Como votar (vídeo de 1min44)</button>
+          <button type="button" class="link-video" data-acao="ver-video" data-id="como-votar">▶ Como votar (vídeo de 1min45)</button>
         </div>
       </div>
     </div>`;

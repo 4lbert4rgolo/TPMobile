@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.26 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.26.1 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -494,3 +494,10 @@ Código: `codigo.js` (novo: `gerarCodigo`, `lerEntrada`, `formatarCodigo`, `mens
 - Como o `tailwind.css` do repositório não é refeito (v3.25.1), as cores escuras são sobrepostas no fim do `css/app.css`, classe por classe. O teste `tests/tema.test.mjs` confere que toda cor clara do Tailwind usada no app tem a versão escura. **Ao usar uma cor nova do Tailwind, acrescente a versão escura no `app.css`.**
 
 Código: `tema-inicio.js` (novo), `nucleo.js` (`TEMAS`, `temaAtual`, `proximoTema`, `rotuloTema`), `app.js` (ação `tema`), `shell.js` (menu), `sessao.js` (tela de entrada), `index.html`, `sw.js`, `css/app.css`; teste em `tests/tema.test.mjs`. As regras do Firestore **não** mudaram.
+
+## v3.26.1 — Vídeos de ajuda regravados (03/12/2026)
+
+- **"Como votar"** regravado com a nova tela de entrada: o primeiro passo agora mostra o **código pessoal** (link ou código pelo WhatsApp, sem senha). Duração: 1min45.
+- **"4. Pedidos de troca"** mostra a confirmação da autorização e a janela **"Troca autorizada"** com o WhatsApp do substituto, do par e de quem pediu (regra da v3.21).
+- **"5. Cadastros e acessos"**: legenda dos links atualizada para "link e código pessoal".
+- Os outros três vídeos dos organizadores foram regravados e saíram iguais (as telas deles não mudaram).
