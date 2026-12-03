@@ -410,7 +410,7 @@ export function avisarVotosPerdidos(perdidos) {
   abrirModal(`
     <h2 class="text-lg font-bold mb-2">⚠️ Seu voto não foi registrado</h2>
     <p class="text-slate-700 mb-2">Você votou sem internet, mas a votação fechou antes de o voto chegar:</p>
-    <ul class="list-disc pl-5 mb-3">${nomes}</ul>
+    <ul class="lista-marcadores mb-3">${nomes}</ul>
     <p class="text-slate-700 mb-4">Se ainda quiser participar, fale com um servo ministerial ou administrador: eles conseguem lançar o seu voto.</p>
     <div class="text-right"><button class="bg-blue-600 text-white rounded-lg px-4 py-2 font-semibold" data-acao="fechar-modal">Entendi</button></div>`);
 }

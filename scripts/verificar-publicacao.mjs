@@ -47,6 +47,16 @@ for (const f of ['public/vendor/xlsx-estilo.js', 'public/vendor/xlsx.mjs']) {
   if (!existe(f)) erros.push(`Falta ${f}. Rode "npm install" (ele copia as bibliotecas de Excel para public/vendor).`);
 }
 
+// v3.25.1: as cores do app são verdes. Se o tailwind.css for refeito com a configuração errada, os botões
+// voltam para o azul padrão do Tailwind (aconteceu na v3.23 a v3.25). Confere a cor do botão principal.
+if (existe('public/css/tailwind.css')) {
+  const css = ler('public/css/tailwind.css');
+  const botao = /\.bg-blue-600\{[^}]*\}/.exec(css)?.[0] || '';
+  if (!botao.includes('15 122 104')) {
+    erros.push('public/css/tailwind.css está com o azul padrão do Tailwind no lugar do verde do app (bg-blue-600 deveria ser rgb(15 122 104)). Confira o tailwind.config.js e rode "npm run css" de novo, ou restaure o tailwind.css anterior.');
+  }
+}
+
 // 3) o index.html é o do app, e não o modelo que o `firebase init` cria
 if (existe('public/index.html')) {
   const html = ler('public/index.html');

@@ -3,7 +3,7 @@
 # A cada envio para o master, nesta ordem:
 #   1. testes do código            (npm test)
 #   2. testes das regras do Firestore, no emulador (precisa de Java)
-#   3. só se os DOIS passarem: refaz o CSS, confere a pasta public e publica o site
+#   3. só se os DOIS passarem: confere a pasta public e publica o site (o CSS vai como está no repositório)
 #   4. publica as regras do Firestore (firestore.rules), para o servidor ficar igual ao repositório
 #      -> esse passo só roda depois de ligado (veja docs/PUBLICAR.md, "Publicar as regras pelo GitHub")
 #
@@ -67,9 +67,8 @@ jobs:
       - name: Bibliotecas
         run: npm install --no-audit --no-fund
 
-      # Refaz o CSS aqui: assim uma classe nova do Tailwind nunca fica sem estilo por alguém esquecer o "npm run css".
-      - name: CSS (Tailwind)
-        run: npm run css
+      # v3.25.1: o CSS NÃO é refeito aqui. O tailwind.css do repositório tem as cores verdes do app,
+      # e refazê-lo no GitHub (v3.23 a v3.25) voltava para o azul padrão do Tailwind. Ele é publicado como está.
 
       # Cada publicação ganha um nome de versão próprio (código do commit) no service worker:
       # assim os aparelhos sempre baixam a versão nova inteira, mesmo se alguém esquecer de mudar VERSAO.

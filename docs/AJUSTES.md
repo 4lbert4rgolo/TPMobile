@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.25 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.25.1 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -39,6 +39,7 @@
 | 3.23 | Correções da revisão de bugs e esteira única de publicação |
 | 3.24 | Aviso dos links de Administrador e limpeza das marcas do script |
 | 3.25 | Código pessoal e nova tela de entrada (sem "Criar conta") |
+| 3.25.1 | Cores verdes de volta (o GitHub não refaz mais o CSS) |
 
 ---
 
@@ -475,3 +476,10 @@ Por dentro: o código é o id do documento `codigos/{codigo}`, que guarda só `c
 Código: `codigo.js` (novo: `gerarCodigo`, `lerEntrada`, `formatarCodigo`, `mensagemDoAcesso`), `data.js` (`criarConvite` com código, `criarCodigoPara`, `conviteDoCodigo`, `getConvite`, `revogarConvite`), `links.js` (coluna Código, códigos dos links antigos, `copiarCodigo`, `mostrarMeuCodigo`), `sessao.js` (`renderLogin`, `entrarComCodigo`), `shell.js`, `app.js`, `css/app.css`, `firestore.rules` (`codigos`); testes em `tests/codigo.test.mjs` e `tests-regras/regras.spec.mjs`.
 
 **Depois do merge:** as regras do Firestore mudaram. Se a variável `PUBLICAR_REGRAS` já está como `sim`, o GitHub publica sozinho; senão, `npm run deploy:regras`. Depois, o administrador abre **Menu > Links de acesso** uma vez para criar os códigos dos links existentes.
+
+---
+## v3.25.1 — Cores verdes de volta (03/12/2026)
+
+- **Problema:** depois da v3.25 o site ficou com cores misturadas (botões azuis e header verde). A esteira da v3.23 refazia o `tailwind.css` no GitHub (`npm run css`), mas o verde do app não estava no `tailwind.config.js`, só no `tailwind.css` pronto do repositório. Refeito, o arquivo voltava para o azul padrão do Tailwind.
+- **Correção:** o deploy não refaz mais o CSS (publica o `tailwind.css` do repositório, que é verde). As cores verdes também foram para o `tailwind.config.js`, e o `npm run verificar` agora trava a publicação se o botão principal (`bg-blue-600`) não for o verde `rgb(15 122 104)`.
+- Quatro classes usadas nas telas novas e que não existiam no `tailwind.css` (aviso vermelho dos links de Administrador e janela do voto perdido) foram trocadas por classes que existem ou por classes do `app.css`.

@@ -203,3 +203,7 @@ button[data-acao][disabled]:not(.chip-turno) { opacity: .45; cursor: not-allowed
 .codigo-grande { text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700;
   font-size: 2rem; letter-spacing: 0.18em; background: #ecf8f6; color: #0c3b34; border-radius: 0.75rem; padding: 1rem 0.5rem; }
 .codigo-tabela { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; letter-spacing: 0.08em; }
+
+/* v3.25.1: classes usadas nas telas novas que não estão no tailwind.css pronto do repositório */
+.aviso-borda-vermelha { border: 1px solid #fecaca; }
+.lista-marcadores { list-style: disc; padding-left: 1.25rem; }

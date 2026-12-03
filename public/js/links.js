@@ -51,7 +51,7 @@ export async function renderLinks() {
   // v3.24: lista quem tem link de Administrador (acesso total sem senha), para o administrador revisar.
   const admins = linksDeAdministrador(estado.convites);
   const avisoAdmins = admins.length ? `
-    <div class="bg-red-50 border border-red-200 text-red-900 text-sm rounded-lg p-3 mb-4" role="alert">
+    <div class="bg-red-50 text-red-800 text-sm rounded-lg p-3 mb-4 aviso-borda-vermelha" role="alert">
       <strong>⚠️ ${admins.length} link(s) de Administrador sem senha:</strong> ${admins.map((cv) => esc(cv.nome || 'sem nome')).join(', ')}.
       Quem tiver um desses links ou códigos, mesmo encaminhado, pode mudar tudo no app.
       Mande só para a pessoa certa e toque em <strong>Revogar</strong> (ou <strong>Gerar novo</strong>) se ela perder o celular ou o link for parar em outras mãos.
