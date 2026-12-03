@@ -67,7 +67,15 @@ export async function renderEscala() {
 
   escolherEnquetePadrao(lista);
   const enquete = enqueteAtual();
-  estado.escala = await estado.backend.getEscala(enquete.id);
+  try {
+    estado.escala = await estado.backend.getEscala(enquete.id);
+  } catch (e) {
+    // Votante: a enquete aparece como publicada, mas a escala ainda não está liberada
+    // (a publicação ficou pela metade, por exemplo com a internet caindo). Mostra o aviso em vez de quebrar a tela.
+    if (org) throw e;
+    console.error(e);
+    estado.escala = null;
+  }
   estado.votos = org ? await estado.backend.listarVotos(enquete.id) : [];
   estado.trocas = [];
   if (org) { try { estado.trocas = await estado.backend.listarTrocas(enquete.id); } catch (e) { console.error(e); } }
@@ -405,7 +413,7 @@ export async function publicarEscala(publicar) {
   registrar({ area: 'escala', acao: publicar ? 'Publicou a escala' : 'Retirou a escala da publicação', alvo: e.titulo, enqueteId: e.id });
   if (publicar) avisar(estado.backend, avisoEscalaPublicada(e, estado.escala.matriz));
   const okEnquete = await tentar(
-    () => estado.backend.salvarEnquete({ ...e, status: publicar ? 'publicada' : 'fechada' }),
+    () => estado.backend.atualizarEnquete(e.id, { status: publicar ? 'publicada' : 'fechada' }),
     publicar ? 'Escala publicada para todos.' : 'Escala retirada da publicação.'
   );
   if (okEnquete) { await recarregarEnquetes(); renderAba(); }

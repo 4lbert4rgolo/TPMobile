@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.22 (publicada em 30/11/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.23 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -36,6 +36,7 @@
 | 3.20 | Vídeos de ajuda dentro do app |
 | 3.21 | Troca autorizada pelo organizador e aviso ao par |
 | 3.22 | Novidades com foto e link de PDF |
+| 3.23 | Correções da revisão de bugs e esteira única de publicação |
 
 ---
 
@@ -421,3 +422,25 @@ Código: `trocas.js` (`parceirosDaTroca`, `mensagemParceiro`, `mensagemQuemPediu
 Código: `novidades.js` (`linkPdfValido`, `medidasReduzidas`, `FOTO_MAX`), `telaInicio.js` (formulário, prévia, `reduzirFoto`, fotos do mural), `data.js` (`lerFotoNovidade`, `salvarFotoNovidade`, `excluirFotoNovidade`, id criado antes para a foto), `firestore.rules` (campos `pdf` e `temFoto`, coleção `novidadesFotos`); testes em `tests/novidades.test.mjs` e `tests-regras/regras.spec.mjs`.
 
 **Depois do merge, no seu computador:** `git pull` e **`npm run deploy:regras`** (as regras do Firestore mudaram; sem isso, publicar novidade com foto ou PDF dá "sem permissão").
+
+---
+## v3.23 — Correções da revisão de bugs e esteira única de publicação (03/12/2026)
+
+Revisão completa do código (03/12/2026). Correções:
+
+1. **Voto feito sem internet que não chegava a tempo:** se a votação fechasse antes de a internet voltar, o servidor recusava o voto e a pessoa não ficava sabendo. Agora o app anota o voto pendente no aparelho e, quando a internet volta (ou na próxima abertura), confere no servidor. Se não chegou, abre a janela **"Seu voto não foi registrado"**, orientando a falar com um servo ou administrador. A mensagem de "sem internet" também avisa que o voto só conta se chegar antes de a votação fechar.
+2. **Tela antiga reabrindo enquete fechada:** abrir/encerrar votação, arquivar e publicar escala agora mudam **só o campo que mudou** (`atualizarEnquete`, com `updateDoc`), em vez de regravar a enquete inteira a partir da cópia do aparelho. Ao salvar o editor, o app confere a enquete no servidor: se a situação mudou depois que o editor foi aberto (ex.: o prazo fechou a votação), mantém a do servidor, a não ser que o pedido seja abrir a votação.
+3. **Voto depois do prazo:** a enquete ganha o campo `prazoEm` (o mesmo prazo, como data do Firestore), e as regras recusam voto do votante depois dele. Antes, dava para votar até ~5 minutos depois do prazo (o tempo de o script fechar a votação). O organizador continua podendo lançar o voto de alguém depois do prazo. Enquetes antigas sem `prazoEm` continuam como antes; o campo é criado na próxima vez que a enquete for salva.
+4. **Tela de Escala do votante em branco:** se a publicação ficasse pela metade (enquete "publicada", escala ainda não liberada), o votante via a tela vazia. Agora aparece "A escala ainda não foi publicada".
+5. **Restaurar backup nunca aumenta acesso:** quem foi removido ou rebaixado depois do backup continua com o acesso de hoje. A prévia mostra quem ficou assim. Diminuir acesso continua possível.
+6. **Links duplicados:** o botão **"Gerar links para quem ainda não tem"** fica travado ("Gerando links…") até terminar. Antes, um segundo toque gerava tudo de novo e a mesma pessoa ficava com dois links (aconteceu com 7 pessoas em 21/11; os duplicados foram apagados em 03/12/2026).
+
+Automação:
+
+- **Esteira única** (`deploy.yml`): no `master`, os testes do código **e** os das regras precisam passar antes de publicar; o CSS é refeito no próprio GitHub (`npm run css`); duas publicações nunca rodam ao mesmo tempo. O fluxo **Testes** passa a rodar só nos outros branches.
+- **Regras publicadas pelo GitHub:** passo novo, desligado até dar a permissão à conta de serviço (veja `docs/PUBLICAR.md`).
+- **Dependabot** (`.github/dependabot.yml`): todo mês abre pedidos para atualizar as bibliotecas e as ações do GitHub.
+
+Código: `votoPendente.js` (novo), `votar.js` (`avisarVotosPerdidos`, `conferirVotosPendentes`), `sessao.js`, `enquetes.js`, `telaEscala.js`, `data.js` (`atualizarEnquete`, `getEnqueteDoServidor`, `esperarEnvios`, `prazoEm`), `restaurar.js` (`nivelDoPerfil`), `dados.js`, `links.js` (`gerarTodosLinks` com trava), `firestore.rules` (`votacaoAceitaVoto`); testes em `tests/votoPendente.test.mjs`, `tests/restaurar.test.mjs` e `tests-regras/regras.spec.mjs`.
+
+**Depois do merge, no seu computador:** `git pull` e **`npm run deploy:regras`** (as regras mudaram), a não ser que a publicação das regras pelo GitHub já esteja ligada.

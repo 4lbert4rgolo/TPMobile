@@ -63,7 +63,9 @@ test('restaurar: prévia mostra novos, alterados e perfis (nunca o próprio, nun
   assert.deepEqual(pv.publicadores, { novos: ['Bia'], alterados: [], iguais: 1 });
   assert.deepEqual(pv.enquetes.existentes, ['Semana 1']);
   assert.equal(pv.enquetes.votos, 1);
-  assert.deepEqual(pv.usuarios.mudam.map((u) => [u.id, u.de, u.para]), [['u2', 'votante', 'servo']]);
+  // v3.23: o restaurar nunca aumenta o acesso. Caio é votante hoje e era servo no backup: continua votante.
+  assert.deepEqual(pv.usuarios.mudam, []);
+  assert.deepEqual(pv.usuarios.naoSobem.map((u) => [u.id, u.hoje, u.backup]), [['u2', 'votante', 'servo']]);
   assert.equal(pv.usuarios.ignorados, 2); // u1 (quem restaura) e u9 (não existe mais)
 });
 
@@ -83,4 +85,19 @@ test('restaurar: grava só as partes escolhidas, na ordem, sem apagar nada', asy
   assert.deepEqual(voto.slice(1), ['e1', 'p1', { disponibilidade: { P1: ['x'] } }]);
   const usuario = chamadas.find((c) => c[0] === 'atualizarUsuario');
   assert.deepEqual(usuario.slice(1), ['u2', { papel: 'votante', nome: 'Caio', publicadorId: null }]);
+});
+
+test('restaurar (v3.23): nunca aumenta o acesso, mas pode diminuir', async () => {
+  const { nivelDoPerfil } = await import('../public/js/restaurar.js');
+  assert.ok(nivelDoPerfil('admin') > nivelDoPerfil('servo'));
+  assert.ok(nivelDoPerfil('servo') > nivelDoPerfil('votante'));
+  assert.ok(nivelDoPerfil('votante') > nivelDoPerfil('removido'));
+  const b = normalizarBackup({ app: 'TPMobile', publicadores: [], enquetes: [], usuarios: [
+    { id: 'r', nome: 'Removido hoje', papel: 'admin' },
+    { id: 'a', nome: 'Admin hoje', papel: 'votante' },
+  ] });
+  const atual = { publicadores: [], enquetes: [], usuarios: [{ id: 'r', nome: 'Removido hoje', papel: 'removido' }, { id: 'a', nome: 'Admin hoje', papel: 'admin' }] };
+  const pv = previaRestauracao(b, atual, 'eu');
+  assert.deepEqual(pv.usuarios.mudam.map((u) => [u.id, u.para]), [['a', 'votante']]);
+  assert.deepEqual(pv.usuarios.naoSobem.map((u) => u.id), ['r']);
 });

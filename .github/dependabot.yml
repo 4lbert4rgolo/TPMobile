@@ -1,0 +1,17 @@
+# Dependabot (v3.23): todo mês o GitHub confere se há versão nova das bibliotecas e das ações
+# e abre um pedido (pull request) para atualizar. Os testes rodam no pedido; se passarem, é só fazer o merge.
+# Ele não muda nada sozinho no master.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      ferramentas:
+        dependency-type: development
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

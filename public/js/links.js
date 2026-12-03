@@ -110,15 +110,33 @@ export async function mudarPerfilDoLink(token, papel) {
   renderAba();
 }
 
+// v3.23: enquanto os links estão sendo gerados, um segundo toque no botão não faz nada.
+// Antes, tocar duas vezes gerava tudo de novo e a mesma pessoa ficava com dois links.
+let gerandoLinks = false;
+
 export async function gerarTodosLinks() {
-  const comLink = new Set(estado.convites.map((cv) => cv.publicadorId));
-  const semLink = estado.pubs.filter((p) => p.ativo !== false && !comLink.has(p.id));
-  // Quem já entra com e-mail fica de fora, para não duplicar o acesso.
-  const faltam = semLink.filter((p) => !contasDeEmailDo(p.id, estado.usuarios).length);
-  for (const p of faltam) if (!(await criarLinkPara(p.id, { pergunta: false }))) break;
-  const pulados = semLink.length - faltam.length;
-  toast(`${faltam.length} link(s) gerado(s).${pulados ? ` ${pulados} pessoa(s) que já entram com e-mail ficaram de fora.` : ''}`);
-  renderAba();
+  if (gerandoLinks) return;
+  gerandoLinks = true;
+  const botao = document.querySelector('[data-acao="gerar-todos-links"]');
+  if (botao) { botao.disabled = true; botao.textContent = 'Gerando links…'; }
+  try {
+    const comLink = new Set(estado.convites.map((cv) => cv.publicadorId));
+    const semLink = estado.pubs.filter((p) => p.ativo !== false && !comLink.has(p.id));
+    // Quem já entra com e-mail fica de fora, para não duplicar o acesso.
+    const faltam = semLink.filter((p) => !contasDeEmailDo(p.id, estado.usuarios).length);
+    let gerados = 0;
+    for (const p of faltam) {
+      // Confere de novo antes de cada um: se a pessoa ganhou link nesse meio tempo, pula.
+      if (estado.convites.some((cv) => cv.publicadorId === p.id)) continue;
+      if (!(await criarLinkPara(p.id, { pergunta: false }))) break;
+      gerados += 1;
+    }
+    const pulados = semLink.length - faltam.length;
+    toast(`${gerados} link(s) gerado(s).${pulados ? ` ${pulados} pessoa(s) que já entram com e-mail ficaram de fora.` : ''}`);
+  } finally {
+    gerandoLinks = false;
+    renderAba(); // redesenha a tela (o botão volta ao normal)
+  }
 }
 
 export const mensagemDoLink = (nome, url, papel = 'votante') => (papel === 'votante'

@@ -8,7 +8,7 @@
 import test, { before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query, where } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query, where, Timestamp } from 'firebase/firestore';
 
 const CONVITE = 'a'.repeat(32);
 let env;
@@ -40,6 +40,9 @@ beforeEach(async () => {
     await setDoc(doc(db, 'config', 'geral'), { pontos: ['A'] });
     await setDoc(doc(db, 'enquetes', 'aberta'), { titulo: 'Aberta', status: 'aberta' });
     await setDoc(doc(db, 'enquetes', 'fechada'), { titulo: 'Fechada', status: 'fechada' });
+    // v3.23: prazo também como data (prazoEm), para o servidor recusar voto depois do prazo.
+    await setDoc(doc(db, 'enquetes', 'prazoPassou'), { titulo: 'Prazo passou', status: 'aberta', prazoEm: Timestamp.fromMillis(Date.now() - 60e3) });
+    await setDoc(doc(db, 'enquetes', 'prazoFuturo'), { titulo: 'Prazo futuro', status: 'aberta', prazoEm: Timestamp.fromMillis(Date.now() + 3600e3) });
     await setDoc(doc(db, 'enquetes', 'rascunho'), { titulo: 'Rascunho', status: 'rascunho' });
     await setDoc(doc(db, 'enquetes', 'pub'), { titulo: 'Publicada', status: 'publicada' });
     await setDoc(doc(db, 'enquetes', 'aberta', 'votos', 'p1'), { publicadorId: 'p1', disponibilidade: {} });
@@ -116,6 +119,13 @@ test('votante: não cria, altera nem apaga enquetes', async () => {
   await assertFails(setDoc(doc(db, 'enquetes', 'nova'), { titulo: 'x', status: 'aberta' }));
   await assertFails(updateDoc(doc(db, 'enquetes', 'aberta'), { status: 'publicada' }));
   await assertFails(deleteDoc(doc(db, 'enquetes', 'aberta')));
+});
+
+test('votante: depois do prazo (prazoEm) não vota, mesmo com a enquete ainda aberta; antes do prazo, vota', async () => {
+  await assertFails(setDoc(doc(como('vot'), 'enquetes', 'prazoPassou', 'votos', 'p1'), { publicadorId: 'p1', disponibilidade: {} }));
+  await assertSucceeds(setDoc(doc(como('vot'), 'enquetes', 'prazoFuturo', 'votos', 'p1'), { publicadorId: 'p1', disponibilidade: {} }));
+  // O organizador ainda consegue lançar o voto de alguém depois do prazo.
+  await assertSucceeds(setDoc(doc(como('servo'), 'enquetes', 'prazoPassou', 'votos', 'p1'), { publicadorId: 'p1', disponibilidade: {} }));
 });
 
 test('votante: grava o próprio voto com a votação aberta', async () => {

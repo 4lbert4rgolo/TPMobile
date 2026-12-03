@@ -246,6 +246,10 @@ function htmlPreviaRestauracao(b, pv, nome) {
       ? `${pv.usuarios.mudam.length} perfil(is) mudam: ${pv.usuarios.mudam.slice(0, 6).map((u) => `${esc(u.nome)} (${esc(u.de)} → ${esc(u.para)})`).join(', ')}. Contas que não existem mais e a sua não mudam.`
       : 'Nenhum perfil muda.',
   };
+  // v3.23: quem tem hoje menos acesso do que tinha no backup continua como está (o restaurar nunca dá acesso).
+  if (pv.usuarios.naoSobem?.length) {
+    linhas.usuarios += ` ${pv.usuarios.naoSobem.length} pessoa(s) continuam com o acesso de hoje (o restaurar nunca aumenta acesso): ${pv.usuarios.naoSobem.slice(0, 6).map((u) => esc(u.nome)).join(', ')}.`;
+  }
   const vazio = { config: !pv.config, costumes: !pv.costumes, usuarios: !pv.usuarios.mudam.length, publicadores: !b.publicadores.length, enquetes: !b.enquetes.length };
   return `
     <h2 class="text-lg font-bold mb-1">Restaurar backup</h2>

@@ -120,12 +120,19 @@ export function previaRestauracao(backup, atual, meuUid) {
   }
 
   // Perfis: só contas que existem hoje, nunca a de quem está restaurando, e só o que mudou.
-  const usuarios = { mudam: [], ignorados: 0 };
+  // v3.23: o restaurar NUNCA aumenta o acesso de ninguém. Se alguém foi removido ou rebaixado depois do
+  // backup, continua como está hoje (fica em "naoSobem", só para mostrar na prévia).
+  const usuarios = { mudam: [], ignorados: 0, naoSobem: [] };
   for (const u of backup.usuarios) {
     const hoje = usuHoje.get(u.id);
     if (!hoje || u.id === meuUid || !u.papel) { usuarios.ignorados += 1; continue; }
-    if (hoje.papel !== u.papel || (hoje.nome || '') !== (u.nome || '') || (hoje.publicadorId || null) !== (u.publicadorId || null)) {
-      usuarios.mudam.push({ id: u.id, nome: u.nome || hoje.nome || '', de: hoje.papel, para: u.papel, publicadorId: u.publicadorId || null });
+    let para = u.papel;
+    if (nivelDoPerfil(para) > nivelDoPerfil(hoje.papel)) {
+      usuarios.naoSobem.push({ id: u.id, nome: hoje.nome || u.nome || '', hoje: hoje.papel, backup: u.papel });
+      para = hoje.papel;
+    }
+    if (hoje.papel !== para || (hoje.nome || '') !== (u.nome || '') || (hoje.publicadorId || null) !== (u.publicadorId || null)) {
+      usuarios.mudam.push({ id: u.id, nome: u.nome || hoje.nome || '', de: hoje.papel, para, publicadorId: u.publicadorId || null });
     }
   }
 
@@ -136,6 +143,11 @@ export function previaRestauracao(backup, atual, meuUid) {
     enquetes,
     usuarios,
   };
+}
+
+/** Quanto acesso cada perfil dá (maior = mais acesso). Perfil desconhecido conta como nenhum. */
+export function nivelDoPerfil(papel) {
+  return { removido: 0, pendente: 1, votante: 2, servo: 3, admin: 4, anciao: 4 }[papel] ?? 0;
 }
 
 /** Perfil antigo "anciao" vale como administrador (v2.9). */

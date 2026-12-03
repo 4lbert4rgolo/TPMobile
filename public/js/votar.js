@@ -1,9 +1,10 @@
 import { votacaoAberta, prazoPassou, textoPrazo } from './prazo.js';
-import { $, STATUS, enqueteAtual, esc, estado, fecharModal, lerPref, pubPorId, tentar, toast } from './nucleo.js';
+import { $, STATUS, abrirModal, enqueteAtual, esc, estado, fecharModal, lerPref, pubPorId, tentar, toast } from './nucleo.js';
 import { registrar } from './telaAuditoria.js';
 import { renderAba } from './shell.js';
 import { chave, nomeDia, dataCurta, celulaBloqueada, pontosDoPublicador } from './escala.js';
 import { aplicarMestre, bloqueadoEmTodos, iniciarUnico } from './votoUnico.js';
+import { anotarPendente, tirarPendente, conferirPendentes } from './votoPendente.js';
 
 export function seletorEnquete(lista, acaoId = 'escolher-enquete') {
   if (!lista.length) return '';
@@ -370,15 +371,22 @@ export async function salvarVoto() {
   const porOutro = v.pubId !== estado.perfil.publicadorId;
 
   // Sem internet: o voto fica guardado no aparelho e o Firebase envia sozinho quando a conexão voltar.
+  // Se a votação fechar antes de a internet voltar, o servidor recusa o voto: o app anota o voto
+  // e confere depois (votoPendente.js), para avisar a pessoa em vez de ela achar que votou.
   if (!navigator.onLine && estado.backend.modo === 'firebase') {
-    estado.backend.salvarVoto(e.id, v.pubId, dados).catch((err) => console.error(err));
-    toast('Sem internet: seu voto ficou guardado no aparelho e será enviado quando a internet voltar.');
+    anotarPendente({ enqueteId: e.id, pubId: v.pubId, titulo: e.titulo, disponibilidade });
+    estado.backend.salvarVoto(e.id, v.pubId, dados)
+      .then(() => tirarPendente(e.id, v.pubId))
+      .catch((err) => { console.error(err); avisarVotosPerdidos([{ enqueteId: e.id, pubId: v.pubId, titulo: e.titulo }]); tirarPendente(e.id, v.pubId); });
+    window.addEventListener('online', conferirVotosPendentes, { once: true });
+    toast('Sem internet: seu voto ficou guardado no aparelho e será enviado quando a internet voltar. Se a votação fechar antes disso, ele não conta.');
     v.salvo = true; v.jaVotou = true;
     if ($('#modal').innerHTML) { fecharModal(); renderAba(); } else renderAreaVoto();
     return;
   }
 
   const ok = await tentar(() => estado.backend.salvarVoto(e.id, v.pubId, dados), 'Votos salvos!');
+  if (ok) tirarPendente(e.id, v.pubId); // um voto novo, salvo com internet, vale mais que um pendente antigo
   if (ok && porOutro) registrar({ area: 'votos', acao: 'Lançou os votos de outra pessoa', alvo: pub?.nome || v.pubId, enqueteId: e.id, detalhe: `${Object.values(disponibilidade).flat().length} horário(s)` });
   if (ok && v.guardarPadrao) {
     const padrao = costumeDoVoto(disponibilidade);
@@ -390,5 +398,29 @@ export async function salvarVoto() {
     estado.voto.jaVotou = true;
     renderAreaVoto();
     $('#aviso-salvo')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+}
+
+/* ------------------------------------------------------------ votos feitos sem internet (v3.23) */
+
+/** Mostra uma janela avisando que o voto não chegou a tempo. */
+export function avisarVotosPerdidos(perdidos) {
+  if (!perdidos.length) return;
+  const nomes = perdidos.map((p) => `<li><strong>${esc(p.titulo || 'Enquete')}</strong></li>`).join('');
+  abrirModal(`
+    <h2 class="text-lg font-bold mb-2">⚠️ Seu voto não foi registrado</h2>
+    <p class="text-slate-700 mb-2">Você votou sem internet, mas a votação fechou antes de o voto chegar:</p>
+    <ul class="list-disc pl-5 mb-3">${nomes}</ul>
+    <p class="text-slate-700 mb-4">Se ainda quiser participar, fale com um servo ministerial ou administrador: eles conseguem lançar o seu voto.</p>
+    <div class="text-right"><button class="bg-blue-600 text-white rounded-lg px-4 py-2 font-semibold" data-acao="fechar-modal">Entendi</button></div>`);
+}
+
+/** Confere se os votos guardados sem internet chegaram ao servidor (ao abrir o app e quando a internet volta). */
+export async function conferirVotosPendentes() {
+  if (estado.backend?.modo !== 'firebase' || !navigator.onLine) return;
+  try {
+    avisarVotosPerdidos(await conferirPendentes(estado.backend));
+  } catch (err) {
+    console.error('votos pendentes', err); // tenta de novo na próxima abertura
   }
 }

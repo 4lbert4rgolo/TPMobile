@@ -2,6 +2,7 @@ import { botaoInstalar, pedirArmazenamentoPersistente } from './instalar.js';
 import { $, SEM_ACESSO, ehOrganizador, erroAmigavel, estado, lerPref, rotuloFonte, toast, tokenDoLink } from './nucleo.js';
 import { renderApp } from './shell.js';
 import { renovarAvisos } from './telaNotificacoes.js';
+import { conferirVotosPendentes } from './votar.js';
 import { firebaseConfig, chaveAppCheck } from './firebase-config.js';
 import { criarBackendFirebase, criarBackendDemo, configurado, CONFIG_PADRAO, normalizarPapel } from './data.js';
 
@@ -102,7 +103,7 @@ export async function aoAutenticar(u) {
     estado.dadosGuardados = Boolean(r?.usouGuardado);
     renderApp();
     pedirArmazenamentoPersistente();
-    if (!SEM_ACESSO.includes(estado.perfil.papel)) renovarAvisos();
+    if (!SEM_ACESSO.includes(estado.perfil.papel)) { renovarAvisos(); conferirVotosPendentes(); }
     if (estado.dadosGuardados) atualizarEmSegundoPlano();
   } catch (e) {
     if (r) r.ligado = false;

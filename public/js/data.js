@@ -126,6 +126,14 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
     return d.exists() ? comId(d) : null;
   };
   const semId = ({ id, ...resto }) => resto;
+  // prazoEm: cópia do prazo como data do Firestore, só para as regras do servidor recusarem voto depois do prazo.
+  // O app usa só "prazo" (texto); prazoEm é sempre recalculado ao gravar e nunca volta para a tela.
+  const semPrazoEm = ({ prazoEm, ...resto }) => resto;
+  const comPrazoEm = (dados) => {
+    const { prazoEm, ...resto } = dados;
+    const d = resto.prazo ? new Date(resto.prazo) : null;
+    return { ...resto, prazoEm: d && !Number.isNaN(d.getTime()) ? F.Timestamp.fromDate(d) : null };
+  };
   let nomeNovo = null;
 
   return {
@@ -229,14 +237,30 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
       const consulta = somenteVisiveis
         ? F.query(col('enquetes'), F.where('status', 'in', ['aberta', 'fechada', 'publicada']))
         : col('enquetes');
-      const itens = (await obterDocs(consulta)).docs.map(comId);
+      const itens = (await obterDocs(consulta)).docs.map(comId).map(semPrazoEm);
       return itens.sort((a, b) => (b.inicio || '').localeCompare(a.inicio || ''));
     },
-    getEnquete: (id) => um('enquetes', id),
+    async getEnquete(id) {
+      const e = await um('enquetes', id);
+      return e ? semPrazoEm(e) : null;
+    },
+    /** Busca a enquete direto no servidor (para conferir a situação antes de gravar por cima). */
+    async getEnqueteDoServidor(id) {
+      const d = await F.getDocFromServer(ref('enquetes', id));
+      return d.exists() ? semPrazoEm(comId(d)) : null;
+    },
     async salvarEnquete(e) {
       const id = e.id || F.doc(col('enquetes')).id;
-      await F.setDoc(ref('enquetes', id), semId(e));
+      await F.setDoc(ref('enquetes', id), comPrazoEm(semId(e)));
       return id;
+    },
+    /**
+     * Muda só alguns campos da enquete (status, arquivada...), sem regravar o resto.
+     * Assim uma tela aberta há muito tempo não desfaz o que outra pessoa (ou o script do prazo) mudou.
+     */
+    async atualizarEnquete(id, campos) {
+      const dados = 'prazo' in campos ? comPrazoEm(campos) : campos;
+      await F.updateDoc(ref('enquetes', id), dados);
     },
     async excluirEnquete(id) {
       for (const v of await lista('enquetes', id, 'votos')) await F.deleteDoc(ref('enquetes', id, 'votos', v.id));
@@ -249,6 +273,8 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
     getVoto: (enqueteId, pubId) => um('enquetes', enqueteId, 'votos', pubId),
     salvarVoto: (enqueteId, pubId, dados) =>
       F.setDoc(ref('enquetes', enqueteId, 'votos', pubId), { ...dados, publicadorId: pubId, atualizadoEm: F.serverTimestamp() }),
+    /** Espera o servidor responder a tudo que foi gravado sem internet (aceito ou recusado). */
+    esperarEnvios: () => F.waitForPendingWrites(db),
 
     getPadrao: (pubId) => um('disponibilidadePadrao', pubId),
     salvarPadrao: (pubId, padrao) =>
@@ -574,6 +600,11 @@ export function criarBackendDemo() {
       return itens.sort((a, b) => (b.inicio || '').localeCompare(a.inicio || ''));
     },
     async getEnquete(id) { return ler('enquetes', []).find((e) => e.id === id) || null; },
+    async getEnqueteDoServidor(id) { return ler('enquetes', []).find((e) => e.id === id) || null; },
+    async atualizarEnquete(id, campos) {
+      gravar('enquetes', ler('enquetes', []).map((e) => (e.id === id ? { ...e, ...campos } : e)));
+    },
+    async esperarEnvios() {},
     async salvarEnquete(e) {
       const lista = ler('enquetes', []);
       const id = e.id || novoId();

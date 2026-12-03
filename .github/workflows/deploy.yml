@@ -1,14 +1,29 @@
+# Publicação do TPMobile (v3.23: esteira única).
+#
+# A cada envio para o master, nesta ordem:
+#   1. testes do código            (npm test)
+#   2. testes das regras do Firestore, no emulador (precisa de Java)
+#   3. só se os DOIS passarem: refaz o CSS, confere a pasta public e publica o site
+#   4. publica as regras do Firestore (firestore.rules), para o servidor ficar igual ao repositório
+#      -> esse passo só roda depois de ligado (veja docs/PUBLICAR.md, "Publicar as regras pelo GitHub")
+#
+# Um teste que falha trava a publicação inteira: nada sobe pela metade.
 name: Deploy para o Firebase Hosting
 
 on:
   push:
     branches:
       - master
+  workflow_dispatch:
+
+# Duas publicações nunca rodam ao mesmo tempo (a segunda espera a primeira terminar).
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
 
 jobs:
-  # Só publica se os testes passarem: um teste que falha trava a publicação.
-  testes:
-    name: Testes antes de publicar
+  unitarios:
+    name: Testes do código
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,12 +31,25 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      # Instala só as bibliotecas do app (Excel) e copia para public/vendor.
-      - run: npm install --omit=dev --no-audit --no-fund
-      - run: npm run verificar
 
-  build_and_deploy:
-    needs: testes
+  regras:
+    name: Testes das regras do Firestore
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm install --no-audit --no-fund
+      - run: npm run test:regras
+
+  site:
+    name: Publicar o site
+    needs: [unitarios, regras]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -29,19 +57,27 @@ jobs:
       pull-requests: write
     steps:
       - name: Checkout do código
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      # Bibliotecas de Excel servidas pelo próprio site: copia de node_modules para public/vendor.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Bibliotecas do app
-        run: npm install --omit=dev --no-audit --no-fund
+
+      # Instala tudo (o Tailwind é ferramenta de desenvolvimento) e copia as bibliotecas de Excel para public/vendor.
+      - name: Bibliotecas
+        run: npm install --no-audit --no-fund
+
+      # Refaz o CSS aqui: assim uma classe nova do Tailwind nunca fica sem estilo por alguém esquecer o "npm run css".
+      - name: CSS (Tailwind)
+        run: npm run css
 
       # Cada publicação ganha um nome de versão próprio (código do commit) no service worker:
       # assim os aparelhos sempre baixam a versão nova inteira, mesmo se alguém esquecer de mudar VERSAO.
       - name: Versão do service worker
         run: sed -i "s/^const VERSAO = .*/const VERSAO = 'tpmobile-${GITHUB_SHA::7}';/" public/sw.js && grep -n "^const VERSAO" public/sw.js
+
+      - name: Conferir a pasta public
+        run: npm run verificar
 
       - name: Deploy no Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
@@ -50,3 +86,28 @@ jobs:
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_TPMOBILE_81727 }}'
           channelId: live
           projectId: tpmobile-81727
+
+  regras_publicar:
+    name: Publicar as regras do Firestore
+    needs: site
+    # Desligado até a conta de serviço ganhar permissão para publicar regras.
+    # Para ligar: GitHub > Settings > Secrets and variables > Actions > Variables > New variable
+    #   nome PUBLICAR_REGRAS, valor sim   (passo a passo em docs/PUBLICAR.md)
+    if: vars.PUBLICAR_REGRAS == 'sim'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Credencial da conta de serviço
+        env:
+          CONTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TPMOBILE_81727 }}
+        run: printf '%s' "$CONTA" > "$RUNNER_TEMP/conta.json"
+      - name: firebase deploy --only firestore:rules
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/conta.json
+        run: npx --yes firebase-tools@13 deploy --only firestore:rules --project tpmobile-81727 --non-interactive
+      - name: Apagar a credencial
+        if: always()
+        run: rm -f "$RUNNER_TEMP/conta.json"

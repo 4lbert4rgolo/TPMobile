@@ -263,6 +263,15 @@ export function campoMudou(el, digitando = false) {
   }
 }
 
+/** A enquete como está no servidor; sem internet, usa a cópia do aparelho. */
+async function lerDoServidor(id) {
+  try {
+    return await estado.backend.getEnqueteDoServidor(id);
+  } catch {
+    return estado.backend.getEnquete(id);
+  }
+}
+
 export async function recarregarEnquetes() {
   estado.enquetes = await estado.backend.listarEnquetes({ somenteVisiveis: !ehOrganizador() });
 }
@@ -293,6 +302,16 @@ export async function salvarEditor(alvo) {
   };
 
   const ok = await tentar(async () => {
+    // Enquete que já existe: confere como ela está AGORA no servidor. Se a situação mudou depois que o
+    // editor foi aberto (ex.: o prazo fechou a votação), mantém a do servidor, a não ser que o pedido seja abrir.
+    // Campos que o editor não conhece (ex.: arquivada) também são mantidos.
+    if (ed.id) {
+      const atual = await lerDoServidor(ed.id);
+      if (atual) {
+        if (alvo !== 'aberta' && atual.status !== ed.status) enquete.status = atual.status;
+        Object.assign(enquete, { ...atual, ...enquete, status: enquete.status });
+      }
+    }
     const id = await estado.backend.salvarEnquete(enquete);
     const acao = !ed.id ? 'Criou a enquete' : alvo === 'aberta' && ed.status !== 'aberta' ? 'Editou e abriu a votação' : 'Editou a enquete';
     registrar({ area: 'enquetes', acao, alvo: enquete.titulo, enqueteId: id || ed.id, detalhe: `${dataCurta(enquete.inicio)} a ${dataCurta(enquete.fim)} · ${enquete.pontos.length} ponto(s)` });
@@ -313,7 +332,7 @@ export async function mudarStatus(id, status, mensagem) {
   if (status === 'aberta' && prazoPassou(e)) {
     return toast('O prazo desta votação já passou. Toque em Editar e mude o prazo (ou deixe vazio) antes de abrir.', 'erro');
   }
-  const ok = await tentar(() => estado.backend.salvarEnquete({ ...e, status }), mensagem);
+  const ok = await tentar(() => estado.backend.atualizarEnquete(id, { status }), mensagem);
   if (ok) {
     const acoes = { aberta: 'Abriu a votação', fechada: 'Encerrou a votação', publicada: 'Publicou a escala', rascunho: 'Voltou para rascunho' };
     registrar({ area: 'enquetes', acao: acoes[status] || `Mudou a situação para ${status}`, alvo: e.titulo, enqueteId: id });
@@ -326,7 +345,7 @@ export async function mudarStatus(id, status, mensagem) {
 export async function arquivarEnquete(id, arquivar) {
   const e = estado.enquetes.find((x) => x.id === id);
   if (!e) return;
-  const ok = await tentar(() => estado.backend.salvarEnquete({ ...e, arquivada: arquivar }), arquivar ? 'Enquete arquivada.' : 'Enquete de volta à lista.');
+  const ok = await tentar(() => estado.backend.atualizarEnquete(id, { arquivada: arquivar }), arquivar ? 'Enquete arquivada.' : 'Enquete de volta à lista.');
   if (ok) {
     registrar({ area: 'enquetes', acao: arquivar ? 'Arquivou a enquete' : 'Desarquivou a enquete', alvo: e.titulo, enqueteId: id });
     await recarregarEnquetes(); renderAba();

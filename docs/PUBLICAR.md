@@ -3,22 +3,37 @@
 ## Como funciona hoje (pelo GitHub)
 O site é publicado sozinho pelo GitHub Actions (`.github/workflows/`):
 
-1. **A cada envio ao GitHub** (qualquer branch), o fluxo **Testes** roda:
+1. **A cada envio ao GitHub** numa branch (menos o `master`), o fluxo **Testes** roda:
    - `npm test` e `npm run verificar` (testes do código e conferência da pasta `public`);
    - os testes das **regras do Firestore** no emulador.
-2. **Quando algo entra no `master`** (push ou merge de uma branch), o fluxo **Deploy para o Firebase Hosting** roda os testes de novo e, **só se passarem**, publica o site em https://tpmobile-81727.web.app.
+2. **Quando algo entra no `master`** (push ou merge de uma branch), o fluxo **Deploy para o Firebase Hosting** (v3.23: esteira única) faz, nesta ordem:
+   1. testes do código **e** testes das regras do Firestore (os dois precisam passar);
+   2. refaz o CSS (`npm run css`), confere a pasta `public` e publica o site em https://tpmobile-81727.web.app;
+   3. publica as regras do Firestore (**só depois de ligado**, veja abaixo).
 
 Para acompanhar: no GitHub, aba **Actions**. Verde = deu certo; vermelho = algo falhou e o site **não** foi publicado (o site anterior continua no ar).
 
 ### Passo a passo
 1. Faça as mudanças numa branch e envie ao GitHub. Espere os **Testes** ficarem verdes.
 2. Faça o merge da branch no `master` (pelo GitHub, em *Pull requests*, ou pelo terminal).
-3. Se o arquivo `firestore.rules` mudou, publique as regras (passo abaixo).
+3. Se o arquivo `firestore.rules` mudou e a publicação das regras pelo GitHub ainda não foi ligada, publique as regras à mão (passo abaixo).
 4. No computador, atualize a sua cópia: `git checkout master` e `git pull`.
 5. Abra o site e atualize com **Ctrl+F5**. O app instalado no celular pega a versão nova na próxima abertura com internet.
 
-## Regras do Firestore (publicação à parte)
-O GitHub publica só o site. As regras de segurança do banco são publicadas pelo terminal, na pasta do projeto:
+## Regras do Firestore
+
+### Publicar as regras pelo GitHub (v3.23, precisa ligar uma vez)
+O passo "Publicar as regras do Firestore" do deploy fica **desligado** até a conta de serviço do GitHub ter permissão para mexer nas regras. Para ligar:
+
+1. Abra o **Google Cloud Console** do projeto `tpmobile-81727` > **IAM e administrador** > **IAM**.
+2. Ache a conta de serviço que o GitHub usa (nome parecido com `github-action-...@tpmobile-81727.iam.gserviceaccount.com`) e clique no lápis.
+3. **Adicionar outro papel** > **Administrador do Firebase Rules** (*Firebase Rules Admin*) > **Salvar**.
+4. No GitHub: **Settings** > **Secrets and variables** > **Actions** > aba **Variables** > **New repository variable**: nome `PUBLICAR_REGRAS`, valor `sim`.
+
+Pronto: a partir do próximo merge, o site e as regras sobem juntos, e o servidor fica sempre igual ao `firestore.rules` do repositório.
+
+### Publicar as regras à mão (enquanto não ligar)
+Na pasta do projeto:
 
 ```
 firebase login
@@ -27,7 +42,7 @@ npm run deploy:regras
 
 Ou: cole o conteúdo de `firestore.rules` em Firebase Console > **Firestore Database** > **Regras** e clique em **Publicar**.
 
-Faça isso sempre que o `firestore.rules` mudar. A última mudança foi na **v2.9** (perfil antigo `anciao` vale como administrador).
+A última mudança nas regras foi na **v3.23** (voto recusado depois do prazo da votação).
 
 ## Publicar pelo terminal (alternativa)
 ```

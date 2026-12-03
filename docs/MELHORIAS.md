@@ -50,6 +50,24 @@ Guardadas em 22/11/2026. Lembrete na véspera, prazo da votação e aviso de mud
 1. Acompanhar o uso do prazo e do lembrete da véspera nas próximas semanas.
 2. Avaliar a tela "Hoje" e o relatório do mês.
 
+## 🗓️ Plano depois da revisão de bugs (03/12/2026)
+
+A revisão de 03/12/2026 corrigiu 5 bugs e montou a esteira única de publicação (**v3.23**, veja `docs/AJUSTES.md`).
+O que ficou para depois está abaixo, em ordem. Cada etapa vira uma branch própria, com testes, e é publicada antes da seguinte.
+As datas estão na agenda do Google (terças à noite, 19h às 20h30).
+
+| # | Quando | Etapa | O que fazer | Por quê |
+|---|---|---|---|---|
+| 0 | sáb 05/12 | **Publicar a v3.23** | Aplicar o pacote, fazer o merge, `npm run deploy:regras`. Dar o papel *Administrador do Firebase Rules* à conta de serviço do GitHub e criar a variável `PUBLICAR_REGRAS = sim` (veja `docs/PUBLICAR.md`). | Coloca as correções no ar; daí em diante as regras sobem sozinhas. |
+| 1 | ter 08/12 | **Atualizar o Firebase do navegador** (v3.24) | Trocar `FIREBASE_VERSAO` em `data.js` de 10.14.1 para a 12 (a mesma dos testes). Testar login por link, e-mail, votar, notificações e App Check. | A versão 10 está velha; testes e app usando versões diferentes escondem problemas. |
+| 2 | ter 15/12 | **Links de Administrador e limpeza do script** (v3.25) | Aviso na tela de Links quando houver link de Administrador sem senha, sugerindo passar a pessoa para e-mail e senha. No `Notificacoes.gs`, apagar as marcas `prazoAvisado-...` de enquetes que já fecharam. | Link de Administrador encaminhado dá acesso total; as marcas acumulam até bater no limite do Apps Script. |
+| 3 | ter 22/12 | **Registro de erros** (v3.26) | Gravar numa coleção `erros` (com regra de tamanho) os erros que acontecem nos celulares; tela "Erros recentes" para o administrador; o script apaga os de mais de 30 dias. | Saber dos problemas sem depender de alguém reclamar no grupo. |
+| — | ter 29/12 | *Folga (fim de ano)* | | |
+| 4 | ter 05/01 | **Apps Script pelo GitHub** (clasp) | Publicar `scripts/apps-script` com o `clasp` numa ação do GitHub, a cada merge que mexer nessa pasta. | Hoje o script é copiado à mão; fácil esquecer e ficar diferente do repositório. |
+| 5 | ter 12/01 | **Testes de ponta a ponta** (Playwright) | Um "robô" abre o app no emulador e faz: entrar pelo link, votar, gerar e publicar a escala, pedir troca. Roda no GitHub junto com os outros testes. | Pega bugs de tela e de fluxo (como os da v3.23) que os testes atuais não alcançam. |
+| 6 | ter 19/01 | **Backup completo e site de prévia** | Backup do app incluindo pedidos de troca e novidades, com as buscas em paralelo (mais rápido). Site de prévia para cada branch (canal de prévia do Firebase Hosting); antes, liberar o domínio de prévia no reCAPTCHA do App Check e no login. | Backup mais confiável; testar no celular antes do merge, sem mexer no site oficial. |
+
+Se uma etapa atrasar, as próximas andam uma semana; a ordem importa mais que as datas.
 ## Fora do TPMobile
 
 - Notificação automática (push): feita na v3.5.

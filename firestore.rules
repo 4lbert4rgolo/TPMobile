@@ -216,6 +216,14 @@ service cloud.firestore {
       allow delete: if organizador();
     }
 
+    // Votação aceitando votos: aberta e, se tiver prazo, antes dele (v3.23).
+    // prazoEm é a cópia do prazo como data, gravada pelo app. Sem ela (enquetes antigas), vale só o status;
+    // o script do Google fecha essas enquetes em até 5 minutos depois do prazo.
+    function votacaoAceitaVoto(enquete) {
+      return enquete.status == 'aberta'
+        && (enquete.get('prazoEm', null) == null || request.time < enquete.prazoEm);
+    }
+
     match /enquetes/{enqueteId} {
       // Rascunhos só os organizadores veem.
       allow read: if organizador()
@@ -234,7 +242,7 @@ service cloud.firestore {
               && request.resource.data.disponibilidade is map
               && request.resource.data.disponibilidade.size() <= 30
               && (!('nome' in request.resource.data) || texto(request.resource.data.nome, 100))
-              && get(/databases/$(database)/documents/enquetes/$(enqueteId)).data.status == 'aberta');
+              && votacaoAceitaVoto(get(/databases/$(database)/documents/enquetes/$(enqueteId)).data));
         allow delete: if organizador();
       }
 

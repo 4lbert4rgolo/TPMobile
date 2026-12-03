@@ -13,7 +13,7 @@
 // são guardadas na primeira vez e usadas do aparelho depois.
 // Os dados (Firestore) e o login não passam por aqui: o próprio Firebase guarda o cache deles.
 
-const VERSAO = 'tpmobile-v3.22.1';
+const VERSAO = 'tpmobile-v3.23';
 const BIBLIOTECAS = 'tpmobile-bibliotecas-v1';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'favicon.png',
@@ -21,7 +21,7 @@ const ARQUIVOS = [
   'js/publicadores.js', 'js/enquetes.js', 'js/telaEscala.js', 'js/usuarios.js', 'js/links.js', 'js/dados.js', 'js/retencao.js',
   'js/busca.js', 'js/agenda.js', 'js/telaMinha.js',
   'js/pontos.js', 'js/telaPontos.js',
-  'js/votoUnico.js',
+  'js/votoUnico.js', 'js/votoPendente.js',
   'js/relatorios.js', 'js/auditoria.js', 'js/telaAuditoria.js', 'js/trocas.js', 'js/importar.js', 'js/compartilhar.js',
   'js/notificacoes.js', 'js/telaNotificacoes.js', 'js/prazo.js', 'js/menu.js',
   'js/novidades.js', 'js/telaInicio.js', 'js/acessos.js', 'js/falha-inicio.js', 'js/hoje.js', 'js/videos.js', 'js/telaHoje.js', 'js/relatorioMes.js', 'js/telaRelatorio.js', 'js/restaurar.js',

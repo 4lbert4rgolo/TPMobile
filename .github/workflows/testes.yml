@@ -4,8 +4,11 @@ name: Testes
 # - "unitarios": regras de montagem da escala, retenção de dados etc. (rápido)
 # - "regras": regras de segurança do Firestore, no emulador (precisa de Java)
 
+# No master quem roda os testes é o deploy.yml (lá eles travam a publicação); aqui ficam os outros branches.
 on:
   push:
+    branches-ignore:
+      - master
   pull_request:
 
 jobs:
