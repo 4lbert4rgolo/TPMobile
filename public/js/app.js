@@ -6,10 +6,10 @@ import { pedirTroca, cancelarTroca } from './telaMinha.js';
 import { abrirImportacao, previaImportacao, confirmarImportacao, baixarModeloImportacao, arquivoDeImportacao } from './publicadores.js';
 import { filtrarAuditoria, abrirHistoricoEscala } from './telaAuditoria.js';
 import { instalarApp } from './instalar.js';
-import { copiarLink, criarLinkPara, enviarLinkWhats, gerarTodosLinks, mudarPerfilDoLink, revogarLink } from './links.js';
+import { copiarCodigo, copiarLink, criarLinkPara, mostrarMeuCodigo, enviarLinkWhats, gerarTodosLinks, mudarPerfilDoLink, revogarLink } from './links.js';
 import { $, SEM_ACESSO, erroAmigavel, estado, fecharModal, fonteGrande, gravarPref, pubPorId, rotuloFonte, tentar, toast } from './nucleo.js';
 import { excluirPublicador, formularioPublicador, salvarPublicadorForm } from './publicadores.js';
-import { carregarBase, entrarComLink, iniciar, renderLogin } from './sessao.js';
+import { carregarBase, entrarComCodigo, iniciar, renderLogin } from './sessao.js';
 import { abrirMenu, fecharMenu, renderAba, renderApp } from './shell.js';
 import { baixarRelatorioExcel } from './telaRelatorio.js';
 import { atualizarResumoCelula, desenharEscala, editarCelula, enviarEscala, exportarExcel, gerarEscalaAcao, gravarCelula, imprimir, publicarEscala } from './telaEscala.js';
@@ -56,8 +56,7 @@ const acoes = {
   'reiniciar-demo': () => { if (confirm('Voltar aos dados de exemplo?')) { estado.backend.reiniciarDemo(); location.reload(); } },
   'modo-login': (el) => renderLogin(el.dataset.id),
   instalar: () => { fecharMenu(); instalarApp(); },
-  'entrar-com-link': entrarComLink,
-  'previa-login': () => { estado.previaLogin = true; renderLogin('entrar'); },
+  'previa-login': () => { estado.previaLogin = true; renderLogin('codigo'); },
   'sair-previa': () => { estado.previaLogin = false; renderLogin(); },
   'esqueci-senha': async () => {
     const email = $('#lg-email').value.trim();
@@ -175,6 +174,8 @@ const acoes = {
   'gerar-link': async (el) => { if (await criarLinkPara(el.dataset.id)) renderAba(); },
   'gerar-todos-links': gerarTodosLinks,
   'copiar-link': (el) => copiarLink(el.dataset.id),
+  'copiar-codigo': (el) => copiarCodigo(el.dataset.id),
+  'meu-codigo': () => { fecharMenu(); mostrarMeuCodigo(); },
   'whats-link': (el) => enviarLinkWhats(el.dataset.id),
   'atualizar-tela': () => { const f = document.getElementById('faixa-guardados'); if (f) f.hidden = true; renderAba(); },
   'hoje-dia': (el) => { estado.hojeDia = el.dataset.id; renderAba(); },
@@ -244,8 +245,10 @@ document.addEventListener('submit', async (e) => {
 
   if (form.id === 'form-publicador') return salvarPublicadorForm(form);
 
+  // v3.25: entrar com o código pessoal (ou com o link colado no mesmo campo).
+  if (form.id === 'form-codigo') return entrarComCodigo();
+
   if (form.id === 'form-login') {
-    const novo = Boolean($('#lg-nome'));
     const erro = $('#lg-erro');
     erro.classList.add('hidden');
     if (estado.backend.modo === 'demo') {
@@ -254,17 +257,9 @@ document.addEventListener('submit', async (e) => {
       return;
     }
     try {
-      const email = $('#lg-email').value.trim();
-      const senha = $('#lg-senha').value;
-      if (novo) {
-        const nome = $('#lg-nome').value.trim();
-        if (!nome) throw { code: 'x-nome' };
-        await estado.backend.registrar(nome, email, senha);
-      } else {
-        await estado.backend.login(email, senha);
-      }
+      await estado.backend.login($('#lg-email').value.trim(), $('#lg-senha').value);
     } catch (err) {
-      erro.textContent = err.code === 'x-nome' ? 'Informe o seu nome.' : erroAmigavel(err);
+      erro.textContent = erroAmigavel(err);
       erro.classList.remove('hidden');
     }
   }

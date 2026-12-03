@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.24 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.25 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -38,6 +38,7 @@
 | 3.22 | Novidades com foto e link de PDF |
 | 3.23 | Correções da revisão de bugs e esteira única de publicação |
 | 3.24 | Aviso dos links de Administrador e limpeza das marcas do script |
+| 3.25 | Código pessoal e nova tela de entrada (sem "Criar conta") |
 
 ---
 
@@ -457,3 +458,20 @@ Etapa 2 do plano de 03/12/2026 (`docs/MELHORIAS.md`).
 Código: `acessos.js` (`linksDeAdministrador`), `links.js` (caixa de aviso), `scripts/apps-script/Notificacoes.gs` (`limparMarcasPrazo_`, chamada em `rotinaDiaria_`); teste em `tests/acessos.test.mjs`.
 
 **Depois do merge:** atualizar o `Notificacoes.gs` no Apps Script (copiar o conteúdo novo por cima do antigo e salvar). As regras do Firestore **não** mudaram.
+
+---
+## v3.25 — Código pessoal e nova tela de entrada (03/12/2026)
+
+Decidido em 03/12/2026: **só o administrador principal entra com e-mail e senha**; todos os outros entram pelo link ou pelo código.
+
+- **Código pessoal:** cada link ganha um código curto de 8 caracteres (ex.: `ABCD-2345`), sem 0/O nem 1/I/L para ninguém confundir. O código leva ao mesmo acesso do link (mesmo perfil, conta como mais um aparelho). Pode ser digitado com ou sem traço, em maiúscula ou minúscula.
+- **Tela Links de acesso:** coluna **Código** com **Copiar**; **Enviar no WhatsApp** manda o link e o código na mesma mensagem; **Gerar novo** troca os dois; **Revogar** desliga os dois. Os links que já existiam ganham código automaticamente na primeira vez que o administrador abre a tela (ninguém precisa entrar de novo).
+- **Tela de entrada nova:** "Digite o seu código" em destaque (o campo também aceita o link colado). **"Criar conta" foi removido.** E-mail e senha ficam num link pequeno, "Entrar com e-mail e senha".
+- **Menu > Meu código de acesso:** quem entrou por link ou código vê o próprio código, para usar em outro celular.
+- O aviso vermelho dos links de Administrador (v3.24) deixou de sugerir e-mail e senha.
+
+Por dentro: o código é o id do documento `codigos/{codigo}`, que guarda só `conviteId`; o convite guarda o campo `codigo`. Convite e código são gravados juntos (`writeBatch`). Ao entrar pelo código, o app entra anônimo, lê `codigos/{codigo}`, descobre o convite e segue o mesmo caminho do link. As regras deixam **ler** um código conhecido, mas **não listar**; só o administrador cria e apaga; o formato é conferido no servidor.
+
+Código: `codigo.js` (novo: `gerarCodigo`, `lerEntrada`, `formatarCodigo`, `mensagemDoAcesso`), `data.js` (`criarConvite` com código, `criarCodigoPara`, `conviteDoCodigo`, `getConvite`, `revogarConvite`), `links.js` (coluna Código, códigos dos links antigos, `copiarCodigo`, `mostrarMeuCodigo`), `sessao.js` (`renderLogin`, `entrarComCodigo`), `shell.js`, `app.js`, `css/app.css`, `firestore.rules` (`codigos`); testes em `tests/codigo.test.mjs` e `tests-regras/regras.spec.mjs`.
+
+**Depois do merge:** as regras do Firestore mudaram. Se a variável `PUBLICAR_REGRAS` já está como `sim`, o GitHub publica sozinho; senão, `npm run deploy:regras`. Depois, o administrador abre **Menu > Links de acesso** uma vez para criar os códigos dos links existentes.

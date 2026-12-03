@@ -1,4 +1,4 @@
-import { $, esc, estado, pubPorId, tentar, toast } from './nucleo.js';
+import { $, abrirModal, ehAdmin, esc, estado, pubPorId, tentar, toast } from './nucleo.js';
 import { registrar } from './telaAuditoria.js';
 import { renderAba } from './shell.js';
 import { recarregarUsuarios, dataHora } from './usuarios.js';
@@ -6,16 +6,39 @@ import { PAPEIS } from './data.js';
 import { PAPEIS_LINK, papelDoConvite, contasDeEmailDo, linksDeAdministrador } from './acessos.js';
 import { urlWhats } from './votos.js';
 import { campoBusca, textoBusca } from './busca.js';
+import { formatarCodigo, mensagemDoAcesso } from './codigo.js';
 
 /* ============================================================ links de acesso (administrador) */
 
 export const novoToken = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 export const urlDoLink = (token) => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#convite-${token}`;
 
+let criandoCodigos = false;
+
 export async function renderLinks() {
   const c = $('#conteudo');
   const [convites] = await Promise.all([estado.backend.listarConvites(), recarregarUsuarios()]);
   estado.convites = convites.filter((cv) => cv.ativo !== false);
+  // v3.25: links de antes da v3.25 ainda não têm código. Na primeira vez que o administrador abre esta tela,
+  // o app cria os códigos que faltam (uma vez só; quem já entrou pelo link não precisa fazer nada).
+  const semCodigo = estado.convites.filter((cv) => !cv.codigo);
+  if (semCodigo.length && ehAdmin() && !criandoCodigos) {
+    criandoCodigos = true;
+    c.innerHTML = `<p class="text-slate-600 p-4">Criando os códigos pessoais (${semCodigo.length})…</p>`;
+    let feitos = 0;
+    try {
+      for (const cv of semCodigo) { cv.codigo = await estado.backend.criarCodigoPara(cv.id); feitos += 1; }
+    } catch (e) {
+      console.error(e);
+      toast('Alguns códigos não foram criados. Abra esta tela de novo para tentar.', 'erro');
+    } finally {
+      criandoCodigos = false;
+    }
+    if (feitos) {
+      registrar({ area: 'links', acao: 'Criou os códigos pessoais dos links existentes', detalhe: `${feitos} código(s)` });
+      toast(`${feitos} código(s) pessoal(is) criado(s).`);
+    }
+  }
   const porPub = new Map(estado.convites.map((cv) => [cv.publicadorId, cv]));
   const aparelhos = (token) => estado.usuarios.filter((u) => u.conviteId === token && u.papel !== 'removido').length;
   // Data do primeiro aceite do aviso de privacidade feito por este link (em qualquer aparelho).
@@ -30,25 +53,24 @@ export async function renderLinks() {
   const avisoAdmins = admins.length ? `
     <div class="bg-red-50 border border-red-200 text-red-900 text-sm rounded-lg p-3 mb-4" role="alert">
       <strong>⚠️ ${admins.length} link(s) de Administrador sem senha:</strong> ${admins.map((cv) => esc(cv.nome || 'sem nome')).join(', ')}.
-      Quem receber um desses links, mesmo encaminhado, pode mudar tudo no app.
-      O mais seguro é a pessoa entrar com <strong>e-mail e senha</strong> (Menu &gt; Usuários) e o link voltar para <strong>Votante</strong> ou <strong>Servo Ministerial</strong>.
-      Se não der, mantenha o link só com ela e revogue se perder o celular.
+      Quem tiver um desses links ou códigos, mesmo encaminhado, pode mudar tudo no app.
+      Mande só para a pessoa certa e toque em <strong>Revogar</strong> (ou <strong>Gerar novo</strong>) se ela perder o celular ou o link for parar em outras mãos.
     </div>` : '';
 
   c.innerHTML = `
     <h2 class="text-lg font-bold mb-1">Links de acesso</h2>
     <p class="text-sm text-slate-700 mb-3">Cada publicador recebe um <strong>link pessoal</strong>. Ao tocar nele (no WhatsApp, por exemplo), a pessoa entra direto no app e já pode votar: <strong>sem e-mail e sem senha</strong>. Ideal para quem tem dificuldade com tecnologia.</p>
     <div class="bg-amber-50 text-amber-900 text-sm rounded-lg p-3 mb-4">
-      Quem tiver o link entra como aquela pessoa, <strong>com o perfil escolhido no link</strong> (Votante, Servo Ministerial ou Administrador). Mande cada link só para a pessoa certa.
-      Um link de Administrador dá acesso a tudo sem senha: use só para quem não consegue entrar com e-mail.
-      Se um link for parar em mãos erradas, toque em <strong>Revogar</strong>: ele para de funcionar e os aparelhos que o usavam saem.
+      Quem tiver o link <strong>ou o código</strong> entra como aquela pessoa, <strong>com o perfil escolhido aqui</strong> (Votante, Servo Ministerial ou Administrador). Mande cada um só para a pessoa certa.
+      O botão <strong>Enviar no WhatsApp</strong> já manda o link e o código juntos.
+      Se for parar em mãos erradas, toque em <strong>Revogar</strong> (link e código param de funcionar e os aparelhos que os usavam saem) ou em <strong>Gerar novo</strong>.
     </div>
     ${avisoAdmins}
     ${campoBusca('Buscar publicador')}
     <div class="mb-3"><button class="bg-blue-600 text-white rounded-lg px-4 py-2 font-semibold ${semLink ? '' : 'opacity-50'}" data-acao="gerar-todos-links" ${semLink ? '' : 'disabled'}>Gerar links para quem ainda não tem (${semLink})</button></div>
     <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
       <table class="w-full text-sm">
-        <thead class="bg-slate-100 text-left"><tr><th class="p-3">Publicador</th><th class="p-3">Perfil</th><th class="p-3">Link</th><th class="p-3"></th></tr></thead>
+        <thead class="bg-slate-100 text-left"><tr><th class="p-3">Publicador</th><th class="p-3">Perfil</th><th class="p-3">Link</th><th class="p-3">Código</th><th class="p-3"></th></tr></thead>
         <tbody>${lista.map((p) => {
           const cv = porPub.get(p.id);
           const contas = contasDeEmailDo(p.id, estado.usuarios);
@@ -61,14 +83,16 @@ export async function renderLinks() {
               : `<select class="border rounded-lg p-1" data-perfil-novo="${esc(p.id)}" aria-label="Perfil do novo link de ${esc(p.nome)}">${opcoesPerfil(perfil)}</select>`}</td>
             <td class="p-3">${cv ? `<span class="text-green-700">Ativo</span> <span class="text-xs text-slate-500">· ${aparelhos(cv.id)} aparelho(s)</span>
               <br><span class="text-xs ${aceite(cv.id) ? 'text-green-700' : 'text-slate-500'}">${aceite(cv.id) ? `Privacidade aceita em ${dataHora(aceite(cv.id))}` : 'Privacidade: ainda não aceitou'}</span>` : '<span class="text-slate-400">Sem link</span>'}</td>
+            <td class="p-3 whitespace-nowrap">${cv?.codigo ? `<span class="codigo-tabela">${esc(formatarCodigo(cv.codigo))}</span>
+              <button class="text-blue-700 underline text-xs ml-2" data-acao="copiar-codigo" data-id="${esc(cv.id)}">Copiar</button>` : '<span class="text-slate-400">—</span>'}</td>
             <td class="p-3 text-right whitespace-nowrap">${cv ? `
-              <button class="text-blue-700 underline mr-3" data-acao="copiar-link" data-id="${esc(cv.id)}">Copiar</button>
+              <button class="text-blue-700 underline mr-3" data-acao="copiar-link" data-id="${esc(cv.id)}">Copiar link</button>
               <button class="bg-green-600 text-white rounded-lg px-3 py-1 mr-3" data-acao="whats-link" data-id="${esc(cv.id)}">Enviar no WhatsApp</button>
               ${demo ? `<button class="text-slate-600 underline mr-3" data-acao="testar-link" data-id="${esc(cv.id)}">Testar como esta pessoa</button>` : ''}
               <button class="text-slate-600 underline mr-3" data-acao="gerar-link" data-id="${esc(p.id)}">Gerar novo</button>
               <button class="text-red-600 underline" data-acao="revogar-link" data-id="${esc(cv.id)}">Revogar</button>`
               : `<button class="bg-blue-600 text-white rounded-lg px-3 py-1" data-acao="gerar-link" data-id="${esc(p.id)}">Gerar link</button>`}</td></tr>`;
-        }).join('') || '<tr><td class="p-4 text-slate-500" colspan="4">Cadastre os publicadores primeiro.</td></tr>'}</tbody>
+        }).join('') || '<tr><td class="p-4 text-slate-500" colspan="5">Cadastre os publicadores primeiro.</td></tr>'}</tbody>
       </table>
     </div>`;
 }
@@ -149,19 +173,25 @@ export async function gerarTodosLinks() {
   }
 }
 
-export const mensagemDoLink = (nome, url, papel = 'votante') => (papel === 'votante'
-  ? `Olá, ${nome}! Este é o seu link pessoal para votar nas escalas do carrinho. É só tocar nele, não precisa de senha:\n${url}\nPor favor, não encaminhe para outras pessoas.`
-  : `Olá, ${nome}! Este é o seu link pessoal para entrar no TPMobile como ${PAPEIS[papel]}. É só tocar nele, não precisa de senha:\n${url}\nPor favor, não encaminhe para ninguém: quem tiver este link entra com o seu acesso.`);
+export const mensagemDoLink = (nome, url, papel = 'votante', codigo = '') =>
+  mensagemDoAcesso({ nome, url, codigo, papel, rotuloPerfil: PAPEIS[papel] });
 
 export async function copiarLink(token) {
   const url = urlDoLink(token);
   try { await navigator.clipboard.writeText(url); toast('Link copiado.'); } catch { prompt('Copie o link:', url); }
 }
 
+export async function copiarCodigo(token) {
+  const cv = estado.convites.find((x) => x.id === token);
+  if (!cv?.codigo) return;
+  const codigo = formatarCodigo(cv.codigo);
+  try { await navigator.clipboard.writeText(codigo); toast('Código copiado.'); } catch { prompt('Copie o código:', codigo); }
+}
+
 export function enviarLinkWhats(token) {
   const cv = estado.convites.find((x) => x.id === token);
   if (!cv) return;
-  window.open(urlWhats(pubPorId(cv.publicadorId), mensagemDoLink(cv.nome, urlDoLink(token), papelDoConvite(cv))), '_blank', 'noopener');
+  window.open(urlWhats(pubPorId(cv.publicadorId), mensagemDoLink(cv.nome, urlDoLink(token), papelDoConvite(cv), cv.codigo)), '_blank', 'noopener');
 }
 
 export async function revogarLink(token) {
@@ -171,4 +201,22 @@ export async function revogarLink(token) {
     registrar({ area: 'links', acao: 'Revogou o link pessoal', alvo: cv.nome });
     renderAba();
   }
+}
+
+/* ------------------------------------------------------------ meu código (qualquer pessoa que entrou por link) */
+
+/** v3.25: mostra à própria pessoa o código dela, para anotar e usar em outro celular. */
+export async function mostrarMeuCodigo() {
+  const token = estado.perfil?.conviteId;
+  if (!token) return;
+  let codigo = null;
+  try { codigo = (await estado.backend.getConvite(token))?.codigo || null; } catch (e) { console.warn('meu código', e); }
+  abrirModal(`
+    <h2 class="text-lg font-bold mb-2">🔑 Meu código de acesso</h2>
+    ${codigo ? `
+      <p class="text-slate-700 mb-3">Use este código para entrar no TPMobile em outro celular, ou se o app pedir para entrar de novo:</p>
+      <p class="codigo-grande mb-3">${esc(formatarCodigo(codigo))}</p>
+      <p class="text-sm text-slate-600 mb-4">Anote num lugar seguro e não passe para ninguém: quem tiver o código entra como você.</p>`
+    : '<p class="text-slate-700 mb-4">O seu código ainda não foi criado. Peça ao administrador.</p>'}
+    <div class="text-right"><button class="bg-blue-600 text-white rounded-lg px-4 py-2 font-semibold" data-acao="fechar-modal">Fechar</button></div>`);
 }

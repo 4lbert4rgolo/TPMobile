@@ -87,6 +87,21 @@ service cloud.firestore {
       allow list, write: if administrador();
     }
 
+    // v3.25: código pessoal curto. O id do documento é o próprio código (8 caracteres, sem 0/O/1/I/L)
+    // e ele só guarda qual convite representa. Qualquer um logado (até anônimo, na tela de entrada)
+    // pode LER um código que já sabe; ninguém pode LISTAR os códigos. Só o administrador cria e apaga.
+    match /codigos/{codigo} {
+      allow get: if logado();
+      allow list: if false;
+      allow create: if administrador()
+        && codigo.matches('^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$')
+        && request.resource.data.keys().hasOnly(['conviteId', 'criadoEm'])
+        && request.resource.data.conviteId is string
+        && request.resource.data.conviteId.matches('^[a-f0-9]{32}$');
+      allow delete: if administrador();
+      allow update: if false;
+    }
+
     // A lista de publicadores é só dos organizadores.
     // O votante lê apenas o próprio registro.
     match /publicadores/{id} {

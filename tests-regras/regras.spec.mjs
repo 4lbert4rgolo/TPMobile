@@ -224,6 +224,24 @@ for (const uid of ['servo']) {
 
 /* ---------------------------------------------------------------- administrador */
 
+test('códigos (v3.25): anônimo lê um código que sabe, mas não lista; só o administrador cria e apaga', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'codigos', 'ABCD2345'), { conviteId: CONVITE });
+  });
+  const visitante = como('visitante', 'anonymous'); // quem acabou de abrir a tela de entrada
+  await assertSucceeds(getDoc(doc(visitante, 'codigos', 'ABCD2345')));
+  await assertFails(getDocs(collection(visitante, 'codigos')));
+  await assertFails(getDoc(doc(anonimo(), 'codigos', 'ABCD2345')));
+  await assertFails(setDoc(doc(visitante, 'codigos', 'ZZZZ9999'), { conviteId: CONVITE }));
+  await assertFails(setDoc(doc(como('servo'), 'codigos', 'ZZZZ9999'), { conviteId: CONVITE }));
+  await assertSucceeds(setDoc(doc(como('adm'), 'codigos', 'ZZZZ9999'), { conviteId: CONVITE }));
+  await assertFails(setDoc(doc(como('adm'), 'codigos', 'ZZZZ999O'), { conviteId: CONVITE })); // O não existe no alfabeto
+  await assertFails(setDoc(doc(como('adm'), 'codigos', 'YYYY8888'), { conviteId: CONVITE, papel: 'admin' })); // campo a mais
+  await assertFails(updateDoc(doc(como('adm'), 'codigos', 'ZZZZ9999'), { conviteId: 'b'.repeat(32) })); // não se altera: gera outro
+  await assertFails(deleteDoc(doc(como('servo'), 'codigos', 'ZZZZ9999')));
+  await assertSucceeds(deleteDoc(doc(como('adm'), 'codigos', 'ZZZZ9999')));
+});
+
 test('administrador: lê e altera usuários, lista e cria convites', async () => {
   const db = como('adm');
   await assertSucceeds(getDocs(collection(db, 'usuarios')));

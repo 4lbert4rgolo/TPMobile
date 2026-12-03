@@ -5,20 +5,30 @@ import { renovarAvisos } from './telaNotificacoes.js';
 import { conferirVotosPendentes } from './votar.js';
 import { firebaseConfig, chaveAppCheck } from './firebase-config.js';
 import { criarBackendFirebase, criarBackendDemo, configurado, CONFIG_PADRAO, normalizarPapel } from './data.js';
+import { lerEntrada } from './codigo.js';
 
-export async function entrarComLink() {
-  const achado = /([a-f0-9]{32})/i.exec($('#colar-link').value);
-  if (!achado) return toast('Não achei um link pessoal nesse texto. Cole o link inteiro que você recebeu.', 'erro');
+/**
+ * v3.25: entrar pelo campo da tela de entrada. Aceita o código (com ou sem traço) ou o link inteiro colado.
+ * O código só aponta para o convite; daí em diante é exatamente o mesmo caminho de quem toca no link.
+ */
+export async function entrarComCodigo() {
+  const campo = $('#lg-codigo');
+  const erro = $('#lg-cod-erro');
+  const mostrarErro = (msg) => { if (erro) { erro.textContent = msg; erro.classList.remove('hidden'); } else toast(msg, 'erro'); };
+  const entrada = lerEntrada(campo?.value);
+  if (!entrada) return mostrarErro('Confira o código: são 8 letras e números, como ABCD-2345.');
+  if (estado.backend.modo === 'demo' && !estado.backend.conviteDoCodigo) return mostrarErro('Modo demonstração.');
 
   estado.resgatando = true;
   try {
-    await estado.backend.resgatarConvite(achado[1].toLowerCase());
+    const token = entrada.tipo === 'token' ? entrada.valor : await estado.backend.conviteDoCodigo(entrada.valor);
+    await estado.backend.resgatarConvite(token);
     estado.avisoLink = null;
   } catch (e) {
     console.error(e);
     estado.resgatando = false;
-    estado.avisoLink = e.code === 'app/convite-invalido' ? 'invalido' : 'falha';
-    return renderLogin();
+    if (e.code === 'app/convite-invalido') return mostrarErro('Este código não vale mais (ou foi digitado errado). Confira e tente de novo, ou peça um novo ao administrador.');
+    return mostrarErro('Não foi possível entrar. Verifique a internet e tente de novo.');
   }
   estado.resgatando = false;
   await aoAutenticar(estado.backend.usuarioAtual());
@@ -180,10 +190,16 @@ export function faixaDemo() {
   </div>`;
 }
 
-export function renderLogin(modo = 'entrar') {
+/**
+ * Tela de entrada (v3.25).
+ * - modo 'codigo' (padrão): o código pessoal em destaque. É assim que quase todos entram.
+ * - modo 'email': e-mail e senha, para quem tem conta (hoje só o administrador principal).
+ * Não existe mais "Criar conta": os acessos são criados pelo administrador, na tela Links de acesso.
+ */
+export function renderLogin(modo = 'codigo') {
   const emDemo = estado.backend?.modo === 'demo';
   const demo = emDemo && !estado.previaLogin;
-  const novo = modo === 'criar';
+  const porEmail = modo === 'email';
   $('#app').innerHTML = `
     ${faixaDemo()}
     <div class="flex items-center justify-center p-4" style="min-height:calc(100vh - 100px)">
@@ -192,7 +208,7 @@ export function renderLogin(modo = 'entrar') {
         <h1 class="text-xl font-bold text-blue-800 text-center">Gestor de Escalas de Carrinho</h1>
         <p class="text-sm text-slate-500 text-center mb-5">Testemunho Público</p>
         ${estado.avisoLink ? `<div class="bg-red-50 text-red-800 text-sm rounded-lg p-3 mb-4">${estado.avisoLink === 'invalido'
-          ? 'Este link não vale mais. Peça um link novo ao administrador ou entre com e-mail e senha.'
+          ? 'Este link não vale mais. Peça um novo ao administrador, ou digite o seu código abaixo.'
           : 'Não foi possível abrir o link. Verifique a internet e toque no link de novo.'}</div>` : ''}
 
         ${demo ? `
@@ -202,35 +218,36 @@ export function renderLogin(modo = 'entrar') {
             <button class="w-full bg-blue-100 text-blue-800 rounded-lg py-2 font-semibold" data-acao="entrar-demo" data-id="servo">Entrar como Servo Ministerial</button>
             <button class="w-full bg-slate-100 text-slate-700 rounded-lg py-2 font-semibold" data-acao="entrar-demo" data-id="votante">Entrar como Votante</button>
           </div>
-          <button class="text-sm text-blue-700 underline mt-4" data-acao="previa-login">Ver a tela de login por e-mail e senha</button>` : `
+          <button class="text-sm text-blue-700 underline mt-4" data-acao="previa-login">Ver a tela de entrada real</button>` : `
           ${emDemo ? `<div class="bg-amber-50 text-amber-900 text-sm rounded-lg p-3 mb-3">
-            <strong>Prévia da tela real.</strong> É esta tela que os publicadores usam depois que o Firebase estiver configurado. Aqui, no modo demonstração, o login por e-mail não funciona.
+            <strong>Prévia da tela real.</strong> No modo demonstração, o código e o e-mail não funcionam.
             <button class="underline ml-1" data-acao="sair-previa">Voltar</button></div>` : ''}
-          <div class="flex mb-4 border-b">
-            <button class="flex-1 py-2 font-semibold ${novo ? 'text-slate-400' : 'text-blue-700 border-b-2 border-blue-700'}" data-acao="modo-login" data-id="entrar">Entrar</button>
-            <button class="flex-1 py-2 font-semibold ${novo ? 'text-blue-700 border-b-2 border-blue-700' : 'text-slate-400'}" data-acao="modo-login" data-id="criar">Criar conta</button>
-          </div>
+          ${porEmail ? `
           <form id="form-login" class="space-y-3" novalidate>
-            ${novo ? `<div><label class="text-sm font-medium" for="lg-nome">Seu nome</label>
-              <input id="lg-nome" class="w-full border rounded-lg p-2" autocomplete="name" required>
-              <p class="text-xs text-slate-500 mt-1">Escreva o nome como aparece na lista de publicadores. Assim fica fácil liberar o seu acesso.</p></div>` : ''}
+            <p class="font-semibold">Entrar com e-mail e senha</p>
             <div><label class="text-sm font-medium" for="lg-email">E-mail</label>
               <input id="lg-email" type="email" class="w-full border rounded-lg p-2" autocomplete="email" required></div>
             <div><label class="text-sm font-medium" for="lg-senha">Senha</label>
-              <input id="lg-senha" type="password" class="w-full border rounded-lg p-2" autocomplete="${novo ? 'new-password' : 'current-password'}" required></div>
+              <input id="lg-senha" type="password" class="w-full border rounded-lg p-2" autocomplete="current-password" required></div>
             <p id="lg-erro" class="text-sm text-red-600 hidden"></p>
-            <button class="w-full bg-blue-600 text-white rounded-lg py-2 font-semibold" type="submit">${novo ? 'Criar conta' : 'Entrar'}</button>
-            ${novo ? '<p class="text-xs text-slate-500">Depois de criar a conta, um administrador precisa aprovar o seu acesso.</p>'
-                   : '<button type="button" class="text-sm text-blue-700 underline" data-acao="esqueci-senha">Esqueci a minha senha</button>'}
-          </form>`}
-        <div class="mt-5 pt-4 border-t">
-          <p class="text-sm font-medium">Recebeu um link pessoal?</p>
-          <p class="text-xs text-slate-500 mb-2">Toque nele de novo na mensagem. Ou cole o link aqui:</p>
-          <div class="flex gap-2">
-            <input id="colar-link" class="border rounded-lg p-2 text-sm flex-1" placeholder="Cole o link aqui" aria-label="Link pessoal" autocomplete="off">
-            <button type="button" class="bg-slate-100 rounded-lg px-3 text-sm" data-acao="entrar-com-link">Entrar</button>
-          </div>
-          <button type="button" class="link-video mt-3" data-acao="ver-video" data-id="como-votar">▶ Como votar (vídeo de 1min44)</button>
+            <button class="w-full bg-blue-600 text-white rounded-lg py-2 font-semibold" type="submit">Entrar</button>
+            <button type="button" class="text-sm text-blue-700 underline" data-acao="esqueci-senha">Esqueci a minha senha</button>
+          </form>
+          <button type="button" class="text-sm text-blue-700 underline mt-4" data-acao="modo-login" data-id="codigo">← Entrar com o código</button>` : `
+          <form id="form-codigo" class="space-y-3" novalidate>
+            <div>
+              <label class="text-lg font-semibold" for="lg-codigo">Digite o seu código</label>
+              <p class="text-sm text-slate-500 mb-2">Ele veio na mensagem do WhatsApp, junto com o link.</p>
+              <input id="lg-codigo" class="campo-codigo"
+                placeholder="ABCD-2345" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200" aria-describedby="lg-cod-erro">
+            </div>
+            <p id="lg-cod-erro" class="text-sm text-red-600 hidden" role="alert"></p>
+            <button class="w-full bg-blue-600 text-white rounded-lg py-3 text-lg font-semibold" type="submit">Entrar</button>
+          </form>
+          <p class="text-sm text-slate-500 text-center mt-3">Ou toque no link que você recebeu no WhatsApp.</p>`}`}
+        <div class="mt-5 pt-4 border-t text-center space-y-2">
+          ${!demo && !porEmail ? '<button type="button" class="text-sm text-blue-700 underline" data-acao="modo-login" data-id="email">Entrar com e-mail e senha</button><br>' : ''}
+          <button type="button" class="link-video" data-acao="ver-video" data-id="como-votar">▶ Como votar (vídeo de 1min44)</button>
         </div>
       </div>
     </div>`;

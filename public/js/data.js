@@ -2,6 +2,7 @@
 // Há dois "backends" com a mesma interface: Firebase (de verdade) e demonstração (localStorage).
 
 import { papelDoConvite } from './acessos.js';
+import { gerarCodigo } from './codigo.js';
 import { toISO } from './escala.js';
 
 const FIREBASE_VERSAO = '10.14.1';
@@ -126,6 +127,14 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
     return d.exists() ? comId(d) : null;
   };
   const semId = ({ id, ...resto }) => resto;
+  /** Sorteia um código que ainda não existe (a chance de repetir é mínima, mas confere mesmo assim). */
+  async function codigoLivre() {
+    for (let tentativa = 0; tentativa < 5; tentativa++) {
+      const codigo = gerarCodigo();
+      if (!(await F.getDoc(ref('codigos', codigo))).exists()) return codigo;
+    }
+    throw new Error('Não foi possível gerar um código novo. Tente de novo.');
+  }
   // prazoEm: cópia do prazo como data do Firestore, só para as regras do servidor recusarem voto depois do prazo.
   // O app usa só "prazo" (texto); prazoEm é sempre recalculado ao gravar e nunca volta para a tela.
   const semPrazoEm = ({ prazoEm, ...resto }) => resto;
@@ -175,12 +184,44 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
     excluirUsuario: (uid) => F.deleteDoc(ref('usuarios', uid)),
 
     // Link pessoal: o código secreto do link é o próprio id do documento em "convites".
+    // v3.25: cada convite também tem um código curto (campo "codigo"), e "codigos/{codigo}" aponta para o convite.
     listarConvites: () => lista('convites'),
-    criarConvite: (token, dados) => F.setDoc(ref('convites', token), { ...dados, ativo: true, criadoEm: F.serverTimestamp() }),
+    getConvite: (token) => um('convites', token),
+    async criarConvite(token, dados) {
+      const codigo = await codigoLivre();
+      // writeBatch: grava o convite e o código juntos (ou nenhum dos dois, se algo falhar).
+      const lote = F.writeBatch(db);
+      lote.set(ref('convites', token), { ...dados, codigo, ativo: true, criadoEm: F.serverTimestamp() });
+      lote.set(ref('codigos', codigo), { conviteId: token, criadoEm: F.serverTimestamp() });
+      await lote.commit();
+      return codigo;
+    },
+    /** Dá um código a um convite antigo (de antes da v3.25), que só tinha o link. */
+    async criarCodigoPara(token) {
+      const codigo = await codigoLivre();
+      const lote = F.writeBatch(db);
+      lote.update(ref('convites', token), { codigo });
+      lote.set(ref('codigos', codigo), { conviteId: token, criadoEm: F.serverTimestamp() });
+      await lote.commit();
+      return codigo;
+    },
+    /** Descobre de qual convite é o código digitado. Entra anônimo antes, porque as regras exigem login para ler. */
+    async conviteDoCodigo(codigo) {
+      if (!auth.currentUser) await A.signInAnonymously(auth);
+      const achado = await um('codigos', codigo);
+      if (!achado?.conviteId) {
+        const e = new Error('convite-invalido');
+        e.code = 'app/convite-invalido';
+        throw e;
+      }
+      return achado.conviteId;
+    },
     atualizarConvite: (token, dados) => F.updateDoc(ref('convites', token), dados),
     async revogarConvite(token) {
+      const convite = await um('convites', token);
       const q = F.query(col('usuarios'), F.where('conviteId', '==', token));
       for (const d of (await F.getDocs(q)).docs) await F.deleteDoc(d.ref);
+      if (convite?.codigo) await F.deleteDoc(ref('codigos', convite.codigo)); // o código para junto com o link
       await F.deleteDoc(ref('convites', token));
     },
     async resgatarConvite(token) {
@@ -541,10 +582,32 @@ export function criarBackendDemo() {
     },
 
     async listarConvites() { return Object.values(ler('convites', {})); },
+    async getConvite(token) { return ler('convites', {})[token] || null; },
     async criarConvite(token, dados) {
       const convites = ler('convites', {});
-      convites[token] = { ...dados, id: token, ativo: true };
+      const codigo = gerarCodigo();
+      convites[token] = { ...dados, id: token, codigo, ativo: true };
       gravar('convites', convites);
+      gravar('codigos', { ...ler('codigos', {}), [codigo]: token });
+      return codigo;
+    },
+    async criarCodigoPara(token) {
+      const convites = ler('convites', {});
+      if (!convites[token]) return null;
+      const codigo = gerarCodigo();
+      convites[token] = { ...convites[token], codigo };
+      gravar('convites', convites);
+      gravar('codigos', { ...ler('codigos', {}), [codigo]: token });
+      return codigo;
+    },
+    async conviteDoCodigo(codigo) {
+      const token = ler('codigos', {})[codigo];
+      if (!token) {
+        const e = new Error('convite-invalido');
+        e.code = 'app/convite-invalido';
+        throw e;
+      }
+      return token;
     },
     async atualizarConvite(token, dados) {
       const convites = ler('convites', {});
@@ -553,6 +616,8 @@ export function criarBackendDemo() {
     },
     async revogarConvite(token) {
       const convites = ler('convites', {});
+      const codigos = ler('codigos', {});
+      if (convites[token]?.codigo) { delete codigos[convites[token].codigo]; gravar('codigos', codigos); }
       delete convites[token];
       gravar('convites', convites);
       gravar('usuarios', ler('usuarios', USUARIOS_DEMO).filter((u) => u.conviteId !== token));
