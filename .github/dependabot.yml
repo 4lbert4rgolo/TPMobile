@@ -11,6 +11,11 @@ updates:
     groups:
       ferramentas:
         dependency-type: development
+    # v3.27: o Tailwind 4 muda o jeito de configurar e gerar o CSS (o tailwind.css do repositório tem as
+    # cores verdes; refazê-lo errado deixou o app azul na v3.25). Só aceita atualizações dentro da versão 3.
+    ignore:
+      - dependency-name: tailwindcss
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

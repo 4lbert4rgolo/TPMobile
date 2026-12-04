@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.26.1 (preparada em 03/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.27 (preparada em 04/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -41,6 +41,7 @@
 | 3.25 | Código pessoal e nova tela de entrada (sem "Criar conta") |
 | 3.25.1 | Cores verdes de volta (o GitHub não refaz mais o CSS) |
 | 3.26 | Tema claro, escuro ou automático |
+| 3.27 | Firebase do navegador atualizado (10.14.1 → 12.19.0) |
 
 ---
 
@@ -501,3 +502,13 @@ Código: `tema-inicio.js` (novo), `nucleo.js` (`TEMAS`, `temaAtual`, `proximoTem
 - **"4. Pedidos de troca"** mostra a confirmação da autorização e a janela **"Troca autorizada"** com o WhatsApp do substituto, do par e de quem pediu (regra da v3.21).
 - **"5. Cadastros e acessos"**: legenda dos links atualizada para "link e código pessoal".
 - Os outros três vídeos dos organizadores foram regravados e saíram iguais (as telas deles não mudaram).
+
+---
+## v3.27 — Firebase do navegador atualizado (04/12/2026)
+
+- O app carregava o Firebase **10.14.1**, e os testes usavam o **12.19.0**. Agora o navegador também usa o **12.19.0**.
+- Antes de trocar, conferido em 04/12/2026: nenhuma mudança das versões 11, 12 e 13 quebra o que o app usa (login, banco, App Check e notificações); a única exigência nova é o navegador entender JavaScript ES2020 (celulares e navegadores dos últimos anos entendem). Os cinco módulos da 12.19.0 existem no servidor do Google e têm todas as 39 funções que o app chama; e um teste ao vivo com o Firebase de verdade (entrar anônimo, App Check obrigatório, ler do banco, apagar a conta de teste) passou.
+- **Teste novo** `tests/firebase-versao.test.mjs`: trava a publicação se a versão do navegador (`FIREBASE_VERSAO` em `data.js`) ficar diferente da versão do pacote `firebase` dos testes (`package-lock.json`). Quando o Dependabot atualizar o pacote, atualize `FIREBASE_VERSAO` no mesmo pedido.
+- **Dependabot:** passa a ignorar a versão 4 do Tailwind (muda o jeito de gerar o CSS; ver v3.25.1).
+
+Pedidos do Dependabot abertos em 04/12/2026: **#4, #5 e #6** (ações `setup-node`, `setup-java` e `checkout` do GitHub) podem entrar se os Testes estiverem verdes, e tiram os avisos de "Node.js 20 is deprecated". **#7** (Firebase 13, rules-unit-testing 6 e Tailwind 4) **não deve entrar como está**: feche-o; o Dependabot abre de novo só com o que vale (sem o Tailwind 4).

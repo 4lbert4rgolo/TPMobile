@@ -5,7 +5,11 @@ import { papelDoConvite } from './acessos.js';
 import { gerarCodigo } from './codigo.js';
 import { toISO } from './escala.js';
 
-const FIREBASE_VERSAO = '10.14.1';
+// Versão do Firebase carregada no navegador (do servidor do Google, gstatic).
+// v3.27: 10.14.1 -> 12.19.0, a mesma versão do pacote "firebase" usado nos testes (package-lock.json).
+// O teste tests/firebase-versao.test.mjs trava a publicação se as duas ficarem diferentes:
+// quando o Dependabot atualizar o pacote, atualize aqui também.
+export const FIREBASE_VERSAO = '12.19.0';
 
 export const PAPEIS = {
   pendente: 'Aguardando aprovação',
