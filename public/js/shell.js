@@ -9,6 +9,7 @@ import { renderEscala } from './telaEscala.js';
 import { renderMinha } from './telaMinha.js';
 import { renderPontos } from './telaPontos.js';
 import { renderAuditoria } from './telaAuditoria.js';
+import { renderErros } from './telaErros.js';
 import { telaAceitePrivacidade } from './dados.js';
 import { renderUsuarios } from './usuarios.js';
 import { renderVotar } from './votar.js';
@@ -28,7 +29,7 @@ export function abasDoPerfil() {
   if (estado.perfil.publicadorId) abas.push(['minha', 'Minha escala']);
   if (ORGANIZADORES.includes(papel)) abas.push(['enquetes', 'Enquetes'], ['votos', 'Votos'], ['publicadores', 'Publicadores'], ['pontos', 'Pontos']);
   // O relatório de participação do mês é só do administrador (pedido em 30/11/2026).
-  if (papel === 'admin') abas.push(['usuarios', 'Usuários'], ['links', 'Links de acesso'], ['relatorio', 'Relatório do mês'], ['auditoria', 'Auditoria']);
+  if (papel === 'admin') abas.push(['usuarios', 'Usuários'], ['links', 'Links de acesso'], ['relatorio', 'Relatório do mês'], ['auditoria', 'Auditoria'], ['erros', 'Erros recentes']);
   return abas;
 }
 
@@ -181,7 +182,7 @@ export async function renderAba() {
   if (!c) return;
   c.innerHTML = '<p class="text-slate-500">Carregando…</p>';
   try {
-    const telas = { inicio: renderInicio, hoje: renderHoje, relatorio: renderRelatorio, votar: renderVotar, escala: renderEscala, minha: renderMinha, pontos: renderPontos, auditoria: renderAuditoria, enquetes: renderEnquetes, votos: renderVotos, publicadores: renderPublicadores, usuarios: renderUsuarios, links: renderLinks };
+    const telas = { inicio: renderInicio, hoje: renderHoje, relatorio: renderRelatorio, votar: renderVotar, escala: renderEscala, minha: renderMinha, pontos: renderPontos, auditoria: renderAuditoria, erros: renderErros, enquetes: renderEnquetes, votos: renderVotos, publicadores: renderPublicadores, usuarios: renderUsuarios, links: renderLinks };
     await telas[estado.aba]();
   } catch (e) {
     console.error(e);

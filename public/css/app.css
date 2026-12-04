@@ -208,6 +208,10 @@ button[data-acao][disabled]:not(.chip-turno) { opacity: .45; cursor: not-allowed
 .aviso-borda-vermelha { border: 1px solid #fecaca; }
 .lista-marcadores { list-style: disc; padding-left: 1.25rem; }
 
+/* v3.29: tela Erros recentes (quebra de linha que o tailwind.css pronto não tem) */
+.quebra-texto { overflow-wrap: anywhere; }
+.pilha-erro { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto; }
+
 /* =====================================================================================
    v3.26: TEMA ESCURO
    Ativado pela classe "tema-escuro" no <html> (js/tema-inicio.js). Só na tela: impressão continua clara.

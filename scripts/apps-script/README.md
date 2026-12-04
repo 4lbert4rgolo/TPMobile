@@ -11,9 +11,30 @@ Script do Google Apps Script que copia todo o Firestore do TPMobile para a pasta
 
 Para desligar: execute `desativarBackup`. Se uma execução falhar, o Google manda um e-mail avisando.
 
+## Publicar pelo GitHub (v3.29) — sem copiar e colar
+
+Desde a v3.29, o GitHub envia os três arquivos para o Apps Script sozinho, com o **clasp** (ferramenta oficial do Google), toda vez que algo em `scripts/apps-script/` muda no `master` (fluxo `.github/workflows/apps-script.yml`). Para ligar, uma vez só:
+
+1. **Ativar a API:** abra https://script.google.com/home/usersettings (com a conta dona do projeto) e ligue **API do Google Apps Script**.
+2. **Fazer login no clasp**, no PowerShell (qualquer pasta):
+   ```
+   npx @google/clasp@3 login
+   ```
+   Abre o navegador: escolha a sua conta e clique em **Permitir**. Ao terminar, aparece "You are logged in".
+3. **Copiar a credencial:** ainda no PowerShell, rode `notepad $env:USERPROFILE\.clasprc.json`, selecione tudo (Ctrl+A) e copie (Ctrl+C).
+4. **Guardar no GitHub como segredo:** GitHub > **Settings** > **Secrets and variables** > **Actions** > aba **Secrets** > **New repository secret**. Nome `CLASPRC_JSON`, valor: cole o que copiou. **Add secret**.
+5. **ID do projeto:** no Apps Script, abra o projeto "TPMobile Backup" > **Configurações do projeto** (engrenagem) > **ID do script** > copiar. No GitHub, aba **Variables** (não Secrets) > **New repository variable**. Nome `APPS_SCRIPT_ID`, valor: cole o ID.
+6. **Primeiro envio:** GitHub > **Actions** > **Apps Script** > **Run workflow** > **Run workflow**. Deve terminar verde.
+7. **Conferir no Apps Script:** os arquivos ficam `appsscript.json`, `Codigo.gs` e `Notificacoes.gs` (o antigo `Código.gs`, com acento, é trocado por `Codigo.gs`, com o mesmo conteúdo). Os gatilhos continuam os mesmos. Em **Execuções**, as próximas rodadas devem aparecer como "Concluído".
+
+Cuidados:
+- O envio **substitui o projeto inteiro** pelos arquivos do repositório: um arquivo criado só no editor do Apps Script é apagado. Mude sempre pelo repositório.
+- O segredo `CLASPRC_JSON` dá acesso aos seus projetos do Apps Script: não compartilhe. Para cortar o acesso, remova o "clasp" em https://myaccount.google.com/permissions e refaça os passos 2 a 4.
+- Se o fluxo falhar com "401" ou "invalid_grant", a credencial venceu: refaça os passos 2 a 4.
+
 ## Qual código vai em cada arquivo (atenção ao atualizar)
 
-O projeto "TPMobile Backup" tem três arquivos, e cada um recebe o arquivo **de mesmo nome** do repositório:
+Só vale para quem ainda atualiza **à mão** (antes de ligar o envio pelo GitHub, acima). O projeto "TPMobile Backup" tem três arquivos, e cada um recebe o arquivo **de mesmo nome** do repositório:
 
 | Arquivo no Apps Script | Colar o conteúdo de | O que faz |
 |---|---|---|

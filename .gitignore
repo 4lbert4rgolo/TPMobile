@@ -84,3 +84,8 @@ skills-lock.json
 .cursor/
 .gemini/
 .windsurf/
+# ---------------------------------------------------------------------------
+# clasp (Apps Script pelo GitHub, v3.29): credenciais e ID ficam no GitHub, nunca no repositório
+# ---------------------------------------------------------------------------
+.clasprc.json
+.clasp.json

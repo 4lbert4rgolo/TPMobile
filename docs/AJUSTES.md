@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.28 (preparada em 04/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.29 (preparada em 04/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -43,6 +43,7 @@
 | 3.26 | Tema claro, escuro ou automático |
 | 3.27 | Firebase do navegador atualizado (10.14.1 → 12.19.0) |
 | 3.28 | Firebase 13.4.0 (app e testes, com o pedido #8 do Dependabot) |
+| 3.29 | Registro de erros (Menu > Erros recentes) e Apps Script publicado pelo GitHub |
 
 ---
 
@@ -520,3 +521,23 @@ Pedidos do Dependabot abertos em 04/12/2026: **#4, #5 e #6** (ações `setup-nod
 - O Dependabot abriu o pedido **#8** (Firebase 12.19.0 → 13.4.0 e `@firebase/rules-unit-testing` 5 → 6, já sem o Tailwind 4). Os testes das regras passaram; os do código falharam **de propósito**, pelo teste da v3.27: o pacote dos testes iria para a 13.4.0 e o app continuaria na 12.19.0.
 - Este complemento entra **no mesmo pedido** e passa o app (`FIREBASE_VERSAO` em `data.js`) para a **13.4.0**.
 - Conferido antes, em 04/12/2026: a versão 13.0 não tem mudança que quebre login, banco, App Check ou notificações (as mudanças que quebram são só do AI Logic, que o app não usa); os cinco módulos da 13.4.0 existem no servidor do Google com todas as funções que o app usa; e o teste ao vivo com o Firebase de verdade (entrar anônimo, App Check obrigatório, ler do banco, apagar a conta de teste) passou.
+
+---
+## v3.29 — Registro de erros e Apps Script pelo GitHub (04/12/2026)
+
+Etapas 3 e 4 do plano (`docs/MELHORIAS.md`), adiantadas de 05/12 para 04/12.
+
+**Registro de erros**
+- Quando algo dá errado no aparelho de alguém, o app grava um registro curto na coleção `erros`: erro de JavaScript que ninguém tratou, operação que falhou sem tratamento e ação que mostrou a mensagem vermelha (salvar, gerar escala...). Guarda a mensagem, os detalhes técnicos, a tela, quem era, o navegador e a versão do app.
+- **Não** registra falta de internet, erros de extensões do navegador nem a mesma mensagem repetida; no máximo 10 registros por abertura do app.
+- **Menu > Administração > Erros recentes** (só o administrador): os últimos 100, com "Detalhes técnicos" e o botão para apagar a lista.
+- Regras: qualquer pessoa logada grava um registro curto sobre ela mesma (tamanhos conferidos no servidor); só o administrador lê e apaga; ninguém altera.
+- O script do Google apaga os registros com mais de **30 dias** (na limpeza diária, junto com os avisos antigos).
+
+**Apps Script pelo GitHub (clasp)**
+- Fluxo novo `.github/workflows/apps-script.yml`: quando algo em `scripts/apps-script/` muda no `master`, o GitHub envia `appsscript.json`, `Codigo.gs` e `Notificacoes.gs` para o projeto "TPMobile Backup" com o clasp. Fim do copiar e colar.
+- Precisa ligar uma vez: segredo `CLASPRC_JSON` e variável `APPS_SCRIPT_ID` (passo a passo em `scripts/apps-script/README.md`). Sem eles, o fluxo só avisa e termina sem erro.
+
+Código: `erros.js` e `telaErros.js` (novos), `nucleo.js` (`ganchoErro` em `tentar`), `data.js` (`registrarErro`, `listarErros`, `apagarErros`), `menu.js`, `shell.js`, `app.js`, `sw.js`, `css/app.css`, `firestore.rules` (`erros`), `scripts/apps-script/Notificacoes.gs` (`DIAS_GUARDAR_ERROS`), `.github/workflows/apps-script.yml`, `.gitignore`; testes em `tests/erros.test.mjs` e `tests-regras/regras.spec.mjs`.
+
+**Depois do merge:** as regras do Firestore mudaram e sobem sozinhas pelo deploy (`PUBLICAR_REGRAS`). Para o `Notificacoes.gs` novo chegar ao Apps Script: ligue o envio pelo GitHub (README do apps-script) e rode **Actions > Apps Script > Run workflow**; ou, até ligar, copie o arquivo à mão.

@@ -34,6 +34,7 @@ const FCM = 'https://fcm.googleapis.com/v1/projects/' + PROJETO + '/messages:sen
 const PAPEIS_COM_ACESSO = ['votante', 'servo', 'anciao', 'admin'];
 const PAPEIS_ORGANIZADORES = ['servo', 'anciao', 'admin'];
 const DIAS_GUARDAR_AVISOS = 30;       // pedidos já enviados são apagados depois disso
+const DIAS_GUARDAR_ERROS = 30; // v3.29: registros de Menu > Erros recentes
 const DIAS_APARELHO_PARADO = 90;      // aparelho que não abre o app há 3 meses sai da lista
 const FUSO = 'America/Sao_Paulo';
 const HORA_LEMBRETES = 18;            // lembrete da véspera e aviso do prazo: a partir das 18h
@@ -259,11 +260,15 @@ function registrarAuditoria_(ev) {
   })));
 }
 
-/** Apaga pedidos antigos e aparelhos parados. Chamada pelo backup diário (Codigo.gs). */
+/** Apaga pedidos antigos, registros de erro antigos e aparelhos parados. Chamada pelo backup diário (Codigo.gs). */
 function limparNotificacoes_() {
   const limiteAvisos = new Date(Date.now() - DIAS_GUARDAR_AVISOS * 864e5).toISOString();
   consultar_('notificacoes', 'criadoEm', 'LESS_THAN', { timestampValue: limiteAvisos }, 300)
     .forEach(function (n) { apagar_('notificacoes/' + n._id); });
+  // v3.29: registros de erro dos aparelhos (Menu > Erros recentes) com mais de 30 dias.
+  const limiteErros = new Date(Date.now() - DIAS_GUARDAR_ERROS * 864e5).toISOString();
+  consultar_('erros', 'criadoEm', 'LESS_THAN', { timestampValue: limiteErros }, 300)
+    .forEach(function (e) { apagar_('erros/' + e._id); });
   const limiteAparelhos = new Date(Date.now() - DIAS_APARELHO_PARADO * 864e5).toISOString();
   consultar_('dispositivos', 'atualizadoEm', 'LESS_THAN', { timestampValue: limiteAparelhos }, 300)
     .forEach(function (d) { apagar_('dispositivos/' + encodeURIComponent(d._id)); });

@@ -224,6 +224,23 @@ for (const uid of ['servo']) {
 
 /* ---------------------------------------------------------------- administrador */
 
+test('erros (v3.29): quem está logado grava o próprio registro; só o administrador lê e apaga', async () => {
+  const erro = (uid) => ({ mensagem: 'Falhou', pilha: 'at x', origem: 'erro', tela: 'votar', versao: 'tpmobile-1', navegador: 'Chrome', uid, nome: 'Fulano', criadoEm: serverTimestamp() });
+  await assertSucceeds(addDoc(collection(como('vot'), 'erros'), erro('vot')));
+  await assertSucceeds(addDoc(collection(como('visitante', 'anonymous'), 'erros'), erro('visitante')));
+  await assertFails(addDoc(collection(anonimo(), 'erros'), erro('ninguem'))); // sem login
+  await assertFails(addDoc(collection(como('vot'), 'erros'), erro('outra-pessoa'))); // em nome de outro
+  await assertFails(addDoc(collection(como('vot'), 'erros'), { ...erro('vot'), mensagem: 'x'.repeat(501) })); // grande demais
+  await assertFails(addDoc(collection(como('vot'), 'erros'), { ...erro('vot'), extra: 1 })); // campo a mais
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'erros', 'e1'), { mensagem: 'x', uid: 'vot' }); });
+  await assertFails(getDocs(collection(como('vot'), 'erros')));
+  await assertFails(getDocs(collection(como('servo'), 'erros')));
+  await assertSucceeds(getDocs(collection(como('adm'), 'erros')));
+  await assertFails(updateDoc(doc(como('adm'), 'erros', 'e1'), { mensagem: 'mudou' }));
+  await assertFails(deleteDoc(doc(como('vot'), 'erros', 'e1')));
+  await assertSucceeds(deleteDoc(doc(como('adm'), 'erros', 'e1')));
+});
+
 test('códigos (v3.25): anônimo lê um código que sabe, mas não lista; só o administrador cria e apaga', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'codigos', 'ABCD2345'), { conviteId: CONVITE });

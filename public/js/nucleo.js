@@ -98,6 +98,9 @@ export function erroAmigavel(e) {
   return 'Não foi possível concluir. Tente novamente.';
 }
 
+/** v3.29: o registro de erros (erros.js) se liga aqui, para saber das ações que falharam. */
+export const ganchoErro = { fn: null };
+
 export async function tentar(acao, mensagemOk) {
   try {
     const r = await acao();
@@ -105,6 +108,7 @@ export async function tentar(acao, mensagemOk) {
     return r ?? true;
   } catch (e) {
     console.error(e);
+    ganchoErro.fn?.(e);
     toast(erroAmigavel(e), 'erro');
     return false;
   }

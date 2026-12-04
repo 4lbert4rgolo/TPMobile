@@ -10,6 +10,8 @@ import { copiarCodigo, copiarLink, criarLinkPara, mostrarMeuCodigo, enviarLinkWh
 import { $, SEM_ACESSO, erroAmigavel, estado, fecharModal, fonteGrande, gravarPref, proximoTema, pubPorId, rotuloFonte, rotuloTema, temaAtual, tentar, toast } from './nucleo.js';
 import { excluirPublicador, formularioPublicador, salvarPublicadorForm } from './publicadores.js';
 import { carregarBase, entrarComCodigo, iniciar, renderLogin } from './sessao.js';
+import { ligarRegistroDeErros } from './erros.js';
+import { apagarErros } from './telaErros.js';
 import { abrirMenu, fecharMenu, renderAba, renderApp } from './shell.js';
 import { baixarRelatorioExcel } from './telaRelatorio.js';
 import { atualizarResumoCelula, desenharEscala, editarCelula, enviarEscala, exportarExcel, gerarEscalaAcao, gravarCelula, imprimir, publicarEscala } from './telaEscala.js';
@@ -183,6 +185,7 @@ const acoes = {
   'gerar-todos-links': gerarTodosLinks,
   'copiar-link': (el) => copiarLink(el.dataset.id),
   'copiar-codigo': (el) => copiarCodigo(el.dataset.id),
+  'apagar-erros': () => apagarErros(),
   'meu-codigo': () => { fecharMenu(); mostrarMeuCodigo(); },
   'whats-link': (el) => enviarLinkWhats(el.dataset.id),
   'atualizar-tela': () => { const f = document.getElementById('faixa-guardados'); if (f) f.hidden = true; renderAba(); },
@@ -273,4 +276,6 @@ document.addEventListener('submit', async (e) => {
   }
 });
 
+// v3.29: registra os erros que acontecem nos aparelhos (Menu > Erros recentes).
+ligarRegistroDeErros();
 iniciar();

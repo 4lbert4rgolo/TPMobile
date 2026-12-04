@@ -1,0 +1,73 @@
+# Apps Script pelo GitHub (v3.29)
+#
+# Quando algo em scripts/apps-script/ muda no master, este fluxo envia os três arquivos
+# (appsscript.json, Codigo.gs e Notificacoes.gs) para o projeto "TPMobile Backup" do Google Apps Script,
+# com o clasp (ferramenta oficial do Google). Acaba o "copiar e colar" no editor do Apps Script.
+#
+# Precisa de duas configurações no GitHub (passo a passo em scripts/apps-script/README.md):
+#   - segredo  CLASPRC_JSON   : conteúdo do arquivo .clasprc.json criado por "npx @google/clasp@3 login"
+#   - variável APPS_SCRIPT_ID : ID do projeto (Apps Script > Configurações do projeto > ID do script)
+# Sem elas, o fluxo só avisa e termina sem erro.
+#
+# Os gatilhos (backup diário, notificações a cada 5 minutos) continuam valendo: eles chamam as funções
+# pelo nome, e os nomes não mudam.
+name: Apps Script
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'scripts/apps-script/**'
+  workflow_dispatch:
+
+concurrency:
+  group: apps-script
+  cancel-in-progress: false
+
+jobs:
+  enviar:
+    name: Enviar para o Google Apps Script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22   # o clasp 3 precisa do Node 22 ou mais novo
+
+      - name: Conferir configuração
+        id: conferir
+        env:
+          CLASPRC: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ vars.APPS_SCRIPT_ID }}
+        run: |
+          if [ -z "$CLASPRC" ] || [ -z "$SCRIPT_ID" ]; then
+            echo "::notice::Apps Script não enviado: falta o segredo CLASPRC_JSON ou a variável APPS_SCRIPT_ID (veja scripts/apps-script/README.md)."
+            echo "pronto=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "pronto=sim" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preparar os arquivos
+        if: steps.conferir.outputs.pronto == 'sim'
+        env:
+          CLASPRC: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ vars.APPS_SCRIPT_ID }}
+        run: |
+          # Credencial do clasp (fica só nesta máquina temporária do GitHub)
+          printf '%s' "$CLASPRC" > "$HOME/.clasprc.json"
+          # Pasta só com os três arquivos do projeto (o README.md não vai para o Apps Script)
+          mkdir -p "$RUNNER_TEMP/gas"
+          cp scripts/apps-script/appsscript.json scripts/apps-script/Codigo.gs scripts/apps-script/Notificacoes.gs "$RUNNER_TEMP/gas/"
+          # Codigo.gs antes de Notificacoes.gs: as notificações usam as configurações (PROJETO, BASE...) do Codigo.gs
+          node -e 'process.stdout.write(JSON.stringify({ scriptId: process.env.SCRIPT_ID, rootDir: ".", filePushOrder: ["Codigo.gs", "Notificacoes.gs"] }))' > "$RUNNER_TEMP/gas/.clasp.json"
+
+      - name: clasp push
+        if: steps.conferir.outputs.pronto == 'sim'
+        working-directory: ${{ runner.temp }}/gas
+        # --force: substitui também o appsscript.json (permissões) pelo do repositório
+        run: npx --yes @google/clasp@3 push --force
+
+      - name: Apagar a credencial
+        if: always()
+        run: rm -f "$HOME/.clasprc.json"

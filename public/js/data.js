@@ -335,6 +335,22 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
       F.updateDoc(ref('usuarios', uid), { privacidadeAceitaEm: new Date().toISOString(), privacidadeVersao: versao }),
 
     /* ---------- auditoria: quem fez o quê (só cria; ninguém edita) */
+    // v3.29: registro de erros (erros.js). Só o administrador lê e apaga.
+    registrarErro: (dados) => F.addDoc(col('erros'), { ...dados, criadoEm: F.serverTimestamp() }),
+    async listarErros({ limite = 100 } = {}) {
+      const q = F.query(col('erros'), F.orderBy('criadoEm', 'desc'), F.limit(limite));
+      return (await F.getDocs(q)).docs.map((d) => {
+        const e = comId(d);
+        return { ...e, criadoEm: e.criadoEm?.toDate?.().toISOString() || null };
+      });
+    },
+    async apagarErros(ids) {
+      for (let i = 0; i < ids.length; i += 400) {
+        const lote = F.writeBatch(db);
+        ids.slice(i, i + 400).forEach((id) => lote.delete(ref('erros', id)));
+        await lote.commit();
+      }
+    },
     registrarAuditoria: (evento) => {
       const u = auth.currentUser;
       return F.addDoc(col('auditoria'), { ...evento, uid: u?.uid || null, quando: F.serverTimestamp(), quandoISO: new Date().toISOString() });
@@ -710,6 +726,9 @@ export function criarBackendDemo() {
         ? lista.map((u) => (u.id === uid ? { ...u, ...dados } : u))
         : [...lista, { id: uid, nome: s?.nome, email: s?.email, papel: s?.papel, publicadorId: s?.publicadorId, conviteId: s?.conviteId, ...dados }]);
     },
+    async registrarErro(dados) { gravar('erros', [{ ...dados, id: `e${Date.now()}`, criadoEm: new Date().toISOString() }, ...ler('erros', [])].slice(0, 100)); },
+    async listarErros({ limite = 100 } = {}) { return ler('erros', []).slice(0, limite); },
+    async apagarErros(ids) { const tirar = new Set(ids); gravar('erros', ler('erros', []).filter((e) => !tirar.has(e.id))); },
     async registrarAuditoria(evento) {
       const s = sessao();
       const agora = new Date().toISOString();

@@ -126,6 +126,24 @@ service cloud.firestore {
     // Auditoria: quem fez o quê. Cada um registra só em nome próprio (uid e nome conferidos)
     // e com a hora do servidor. Ninguém edita; só o administrador apaga (limpeza dos 3 meses).
     // Votantes só registram aceite de privacidade e pedidos de troca.
+    // v3.29: registro de erros dos aparelhos (erros.js). Qualquer pessoa logada grava um registro curto
+    // sobre ela mesma; só o administrador lê e apaga; ninguém altera. O script do Google apaga os antigos.
+    match /erros/{id} {
+      allow create: if logado()
+        && request.resource.data.keys().hasOnly(['mensagem', 'pilha', 'origem', 'tela', 'versao', 'navegador', 'uid', 'nome', 'criadoEm'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.criadoEm == request.time
+        && texto(request.resource.data.mensagem, 500)
+        && texto(request.resource.data.pilha, 3000)
+        && texto(request.resource.data.origem, 20)
+        && texto(request.resource.data.tela, 40)
+        && texto(request.resource.data.versao, 40)
+        && texto(request.resource.data.navegador, 300)
+        && texto(request.resource.data.nome, 100);
+      allow read, delete: if administrador();
+      allow update: if false;
+    }
+
     match /auditoria/{id} {
       allow read: if organizador();
       allow create: if aprovado()
