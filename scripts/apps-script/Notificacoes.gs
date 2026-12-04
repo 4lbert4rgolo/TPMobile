@@ -39,6 +39,8 @@ const DIAS_APARELHO_PARADO = 90;      // aparelho que não abre o app há 3 mese
 const FUSO = 'America/Sao_Paulo';
 const HORA_LEMBRETES = 18;            // lembrete da véspera e aviso do prazo: a partir das 18h
 const HORAS_AVISO_PRAZO = 30;         // avisa quem falta votar se o prazo vence nas próximas 30 horas
+const LIMITE_RODADA_MS = 4 * 60 * 1000; // v3.30: passou de 4 minutos, o resto fica para a próxima rodada
+const MAX_TENTATIVAS = 6;             // v3.30: aviso que falha por instabilidade tenta até 6 vezes (~30 min)
 
 /** Liga o envio automático. Rode esta função UMA vez. */
 function ativarNotificacoes() {
@@ -69,9 +71,17 @@ function testarNotificacao() {
 
 /** Envia os avisos pendentes. Roda sozinho a cada 5 minutos. */
 function enviarNotificacoes() {
+  const inicio = Date.now();
   // Evita duas execuções ao mesmo tempo (o que mandaria o mesmo aviso duas vezes).
+  // v3.30: às vezes o próprio Google recusa a trava ("Há muitas operações de LockService").
+  // Isso não é problema nosso: sai sem erro e a rodada seguinte (5 minutos depois) faz o trabalho.
   const trava = LockService.getScriptLock();
-  if (!trava.tryLock(1000)) return;
+  try {
+    if (!trava.tryLock(1000)) return;
+  } catch (e) {
+    console.warn('Trava ocupada pelo Google, fica para a próxima rodada: ' + e.message);
+    return;
+  }
   try {
     // Tarefas automáticas (cada uma isolada: se uma falhar, as outras seguem).
     try { encerrarPorPrazo_(); } catch (e) { console.warn('Encerrar pelo prazo: ' + e.message); }
@@ -82,25 +92,52 @@ function enviarNotificacoes() {
 
     const usuarios = listar_('usuarios');
     const aparelhos = listar_('dispositivos');
-    pendentes.forEach(function (aviso) {
-      const alvo = destinatarios_(aviso.para || {}, { usuarios: usuarios, aparelhos: aparelhos });
-      const mensagens = alvo.map(function (d) {
-        const pessoal = aviso.porPublicador && d.publicadorId && aviso.porPublicador[d.publicadorId];
-        return {
-          token: d.token,
-          titulo: aviso.titulo || 'TPMobile',
-          corpo: pessoal || aviso.corpo || '',
-          url: aviso.url || './',
-          tag: aviso.tipo || 'tpmobile'
-        };
-      });
-      const r = mandar_(mensagens);
-      marcarEnviada_(aviso._id, r);
-      console.log('Aviso "' + aviso.titulo + '": ' + r.enviados + ' enviado(s), ' + r.falhas + ' falha(s).' + (r.erro ? ' Erro: ' + r.erro : ''));
-    });
+    for (let i = 0; i < pendentes.length; i++) {
+      // v3.30: o Apps Script derruba a execução depois de 6 minutos. Passando de 4, para aqui:
+      // os avisos que faltam continuam "pendente" e saem na próxima rodada.
+      if (Date.now() - inicio > LIMITE_RODADA_MS) {
+        console.warn('Rodada longa: ' + (pendentes.length - i) + ' aviso(s) ficam para daqui a 5 minutos.');
+        break;
+      }
+      const aviso = pendentes[i];
+      // v3.30: cada aviso isolado. Antes, um aviso com problema travava todos os que vinham depois.
+      try {
+        processarAviso_(aviso, usuarios, aparelhos);
+      } catch (e) {
+        console.warn('Aviso "' + aviso.titulo + '": ' + e.message);
+        try { marcarNovaTentativa_(aviso, e.message); } catch (e2) { console.warn('Não deu para anotar a tentativa: ' + e2.message); }
+      }
+    }
   } finally {
     trava.releaseLock();
   }
+}
+
+/** Monta as mensagens de um aviso, envia e decide se ele está "enviada" ou se tenta de novo. */
+function processarAviso_(aviso, usuarios, aparelhos) {
+  const alvo = destinatarios_(aviso.para || {}, { usuarios: usuarios, aparelhos: aparelhos });
+  const mensagens = alvo.map(function (d) {
+    const pessoal = aviso.porPublicador && d.publicadorId && aviso.porPublicador[d.publicadorId];
+    return {
+      token: d.token,
+      titulo: aviso.titulo || 'TPMobile',
+      corpo: pessoal || aviso.corpo || '',
+      url: aviso.url || './',
+      tag: aviso.tipo || 'tpmobile'
+    };
+  });
+  const r = mandar_(mensagens);
+  const texto = 'Aviso "' + aviso.titulo + '": ' + r.enviados + ' enviado(s), ' + r.falhas + ' falha(s)'
+    + (r.temporarias ? ' (' + r.temporarias + ' por instabilidade do Google)' : '') + '.' + (r.erro ? ' Erro: ' + r.erro : '');
+  console.log(texto);
+  // v3.30: se algum aparelho não recebeu por instabilidade (Google fora do ar, limite de envios,
+  // autorização vencida), o aviso continua pendente e sai de novo na próxima rodada.
+  // Quem já recebeu não ganha uma segunda notificação: a "tag" faz a nova substituir a anterior.
+  if (r.temporarias && (Number(aviso.tentativas) || 0) + 1 < MAX_TENTATIVAS) {
+    marcarNovaTentativa_(aviso, r.erro || 'instabilidade no envio');
+    return;
+  }
+  marcarEnviada_(aviso._id, r);
 }
 
 // ================== Prazo da votação e lembretes ==================
@@ -307,36 +344,70 @@ function destinatarios_(para, dados, filtroExtra) {
 /**
  * Manda as mensagens (várias ao mesmo tempo, com fetchAll). Aparelho que não existe mais
  * (o FCM responde UNREGISTERED ou token inválido) é apagado da coleção dispositivos.
+ *
+ * v3.30: cada resposta do FCM cai num de três grupos (ver tipoResposta_):
+ *   'ok'        -> entregue ao Google, que leva até o aparelho;
+ *   'morto'     -> aparelho não existe mais: sai da lista;
+ *   'temporario'-> instabilidade (429, 5xx, 401, falta de internet...): espera 2 s e tenta de novo
+ *                  uma vez; se ainda falhar, conta em "temporarias" e o aviso volta para a fila.
  */
 function mandar_(mensagens) {
-  const r = { enviados: 0, falhas: 0, erro: '' };
+  const r = { enviados: 0, falhas: 0, temporarias: 0, erro: '' };
   for (let i = 0; i < mensagens.length; i += 50) {
-    const lote = mensagens.slice(i, i + 50);
-    const pedidos = lote.map(function (m) {
-      const p = opcoes_('post', {
-        message: {
-          token: m.token,
-          // Só "data" (sem "notification"): quem monta a notificação é o sw.js do app.
-          data: { titulo: String(m.titulo), corpo: String(m.corpo), url: String(m.url), tag: String(m.tag) },
-          webpush: { headers: { TTL: '86400', Urgency: 'high' } }
-        }
-      });
-      p.url = FCM;
-      return p;
-    });
-    UrlFetchApp.fetchAll(pedidos).forEach(function (resp, k) {
-      const codigo = resp.getResponseCode();
-      if (codigo === 200) { r.enviados++; return; }
-      r.falhas++;
-      const texto = resp.getContentText();
-      if (codigo === 404 || /UNREGISTERED|registration token is not a valid/i.test(texto)) {
-        apagar_('dispositivos/' + encodeURIComponent(lote[k].token));
-      } else if (!r.erro) {
-        r.erro = codigo + ' ' + texto.slice(0, 300);
+    let lote = mensagens.slice(i, i + 50);
+    for (let volta = 0; volta < 2 && lote.length; volta++) {
+      if (volta) Utilities.sleep(2000);
+      const repetir = [];
+      let respostas;
+      try {
+        respostas = UrlFetchApp.fetchAll(lote.map(pedidoFcm_));
+      } catch (e) {
+        // Sem resposta nenhuma (rede do Google, tempo esgotado): o lote inteiro tenta de novo.
+        if (!r.erro) r.erro = e.message;
+        respostas = null;
       }
-    });
+      lote.forEach(function (m, k) {
+        const resp = respostas && respostas[k];
+        const tipo = resp ? tipoResposta_(resp.getResponseCode(), resp.getContentText()) : 'temporario';
+        if (tipo === 'ok') { r.enviados++; return; }
+        if (tipo === 'morto') {
+          r.falhas++;
+          try { apagar_('dispositivos/' + encodeURIComponent(m.token)); } catch (e) { console.warn('Apagar aparelho: ' + e.message); }
+          return;
+        }
+        if (resp && !r.erro) r.erro = resp.getResponseCode() + ' ' + resp.getContentText().slice(0, 300);
+        repetir.push(m);
+      });
+      lote = repetir;
+    }
+    r.falhas += lote.length;
+    r.temporarias += lote.length;
   }
   return r;
+}
+
+/** Pedido HTTP de uma mensagem para o FCM. */
+function pedidoFcm_(m) {
+  const p = opcoes_('post', {
+    message: {
+      token: m.token,
+      // Só "data" (sem "notification"): quem monta a notificação é o sw.js do app.
+      data: { titulo: String(m.titulo), corpo: String(m.corpo), url: String(m.url), tag: String(m.tag) },
+      webpush: { headers: { TTL: '86400', Urgency: 'high' } }
+    }
+  });
+  p.url = FCM;
+  return p;
+}
+
+/**
+ * Classifica a resposta do FCM: 'ok', 'morto' (aparelho não existe mais) ou 'temporario'.
+ * Na dúvida, 'temporario': é melhor tentar de novo do que apagar o aparelho de alguém.
+ */
+function tipoResposta_(codigo, texto) {
+  if (codigo === 200) return 'ok';
+  if (codigo === 404 || /UNREGISTERED|SENDER_ID_MISMATCH|registration token is not a valid/i.test(texto || '')) return 'morto';
+  return 'temporario';
 }
 
 // ================== Firestore (leitura e escrita simples) ==================
@@ -388,6 +459,17 @@ function marcarEnviada_(id, r) {
     }
   };
   lerResposta_(UrlFetchApp.fetch(url, opcoes_('patch', corpo)));
+}
+
+/** v3.30: o aviso continua "pendente" e ganha +1 em "tentativas". Na última, vira "falhou". */
+function marcarNovaTentativa_(aviso, motivo) {
+  const tentativas = (Number(aviso.tentativas) || 0) + 1;
+  const campos = {
+    tentativas: { integerValue: String(tentativas) },
+    ultimoErro: { stringValue: String(motivo || '').slice(0, 300) }
+  };
+  if (tentativas >= MAX_TENTATIVAS) campos.status = { stringValue: 'falhou' };
+  atualizarCampos_('notificacoes/' + aviso._id, campos);
 }
 
 function apagar_(caminho) {

@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.29 (preparada em 04/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.30 (preparada em 04/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -44,6 +44,7 @@
 | 3.27 | Firebase do navegador atualizado (10.14.1 → 12.19.0) |
 | 3.28 | Firebase 13.4.0 (app e testes, com o pedido #8 do Dependabot) |
 | 3.29 | Registro de erros (Menu > Erros recentes) e Apps Script publicado pelo GitHub |
+| 3.30 | Envio das notificações mais resistente a falhas do Google |
 
 ---
 
@@ -541,3 +542,20 @@ Etapas 3 e 4 do plano (`docs/MELHORIAS.md`), adiantadas de 05/12 para 04/12.
 Código: `erros.js` e `telaErros.js` (novos), `nucleo.js` (`ganchoErro` em `tentar`), `data.js` (`registrarErro`, `listarErros`, `apagarErros`), `menu.js`, `shell.js`, `app.js`, `sw.js`, `css/app.css`, `firestore.rules` (`erros`), `scripts/apps-script/Notificacoes.gs` (`DIAS_GUARDAR_ERROS`), `.github/workflows/apps-script.yml`, `.gitignore`; testes em `tests/erros.test.mjs` e `tests-regras/regras.spec.mjs`.
 
 **Depois do merge:** as regras do Firestore mudaram e sobem sozinhas pelo deploy (`PUBLICAR_REGRAS`). Para o `Notificacoes.gs` novo chegar ao Apps Script: ligue o envio pelo GitHub (README do apps-script) e rode **Actions > Apps Script > Run workflow**; ou, até ligar, copie o arquivo à mão.
+
+---
+## v3.30 — Notificações mais resistentes (04/12/2026)
+
+**O que a investigação encontrou.** A "taxa de erros" de 38% (enviarNotificacoes) e 43% (fazerBackup) no Apps Script vem quase toda de 28 a 30/11, quando o script ainda estava sendo montado (o Código.gs chegou a ter o conteúdo errado). Desde 01/12 sobra cerca de 1 falha por dia em 288 rodadas, todas do lado do Google: a trava recusada ("Há muitas operações de LockService") e rodadas que ficaram presas 8 minutos até o Google responder "erro do servidor". O backup diário rodou certo todos os dias desde 01/12. Os avisos já enviados chegaram a todos os aparelhos cadastrados (ex.: 4 enviados, 0 falhas).
+
+**O que mudou no `Notificacoes.gs`**
+- Trava recusada pelo Google: o script sai sem erro e a próxima rodada (5 minutos depois) faz o trabalho.
+- Falha passageira do FCM (Google fora do ar, limite de envios, autorização vencida, sem resposta): espera 2 s e tenta de novo. Se ainda falhar, o aviso **continua pendente** e sai na próxima rodada, até 6 tentativas (cerca de 30 minutos). Antes, ele era marcado como "enviada" e quem não recebeu ficava sem.
+- Quem já tinha recebido não ganha notificação dobrada: a "tag" faz a nova substituir a anterior.
+- Cada aviso é tratado separado: um aviso com problema não trava mais os que vêm depois. O aviso guarda `tentativas` e `ultimoErro`; na 6ª falha vira `falhou`.
+- Rodada passou de 4 minutos: para e deixa o resto para a próxima (o Google derruba em 6).
+- Aparelho com token de outro projeto (`SENDER_ID_MISMATCH`) também sai da lista, como os desinstalados.
+
+Código: `scripts/apps-script/Notificacoes.gs`; testes novos em `tests/apps-script-envio.test.mjs` (o script roda numa imitação do Apps Script).
+
+**Depois do merge:** o fluxo **Apps Script** do GitHub envia o arquivo sozinho (confira em Actions). Nada muda no site.
