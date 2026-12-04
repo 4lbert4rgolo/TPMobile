@@ -1,6 +1,6 @@
 # TPMobile — melhorias recomendadas e prioridades
 
-Atualizado em 18/11/2026, com a v2.9 publicada. Critério: o que protege os dados e a escala vem antes do que só deixa o app mais agradável.
+Atualizado em 04/12/2026, com a v3.30 publicada. Critério: o que protege os dados e a escala vem antes do que só deixa o app mais agradável.
 
 ## Já feito
 

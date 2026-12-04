@@ -559,3 +559,11 @@ Código: `erros.js` e `telaErros.js` (novos), `nucleo.js` (`ganchoErro` em `tent
 Código: `scripts/apps-script/Notificacoes.gs`; testes novos em `tests/apps-script-envio.test.mjs` (o script roda numa imitação do Apps Script).
 
 **Depois do merge:** o fluxo **Apps Script** do GitHub envia o arquivo sozinho (confira em Actions). Nada muda no site.
+
+---
+## Documentação revisada (04/12/2026, sem versão nova do app)
+
+- `COMO_ENTRAR.md` reescrito para o **link e código pessoal** (v3.25): sem "Criar conta"; e-mail e senha só para o administrador principal; Menu > Meu código de acesso; texto pronto para o grupo.
+- `GUIA_ORGANIZADORES.md`: troca **autorizada** com aviso ao par (v3.21), novidades com **foto e PDF** (v3.22), **vídeos de ajuda**, tela **Hoje**, relatório do mês, restaurar backup e **Erros recentes**.
+- `README.md`: linha da versão enxuta (o histórico fica só aqui), código pessoal, tema, Hoje, vídeos, troca autorizada, novidades com foto, relatório, restaurar backup, erros recentes e App Check.
+- `APP_INSTALAVEL.md`, `CONFIGURAR_FIREBASE.md` (primeiro administrador criado no console, sem "Criar conta"), `SEGURANCA.md` (login) e cabeçalho do `MELHORIAS.md`.
