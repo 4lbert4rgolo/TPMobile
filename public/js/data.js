@@ -6,10 +6,11 @@ import { gerarCodigo } from './codigo.js';
 import { toISO } from './escala.js';
 
 // Versão do Firebase carregada no navegador (do servidor do Google, gstatic).
-// v3.27: 10.14.1 -> 12.19.0, a mesma versão do pacote "firebase" usado nos testes (package-lock.json).
+// v3.27: 10.14.1 -> 12.19.0; v3.28: 12.19.0 -> 13.4.0 (junto com o pedido #8 do Dependabot).
+// É sempre a mesma versão do pacote "firebase" usado nos testes (package-lock.json).
 // O teste tests/firebase-versao.test.mjs trava a publicação se as duas ficarem diferentes:
 // quando o Dependabot atualizar o pacote, atualize aqui também.
-export const FIREBASE_VERSAO = '12.19.0';
+export const FIREBASE_VERSAO = '13.4.0';
 
 export const PAPEIS = {
   pendente: 'Aguardando aprovação',
