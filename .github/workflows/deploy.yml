@@ -3,7 +3,8 @@
 # A cada envio para o master, nesta ordem:
 #   1. testes do código            (npm test)
 #   2. testes das regras do Firestore, no emulador (precisa de Java)
-#   3. só se os DOIS passarem: confere a pasta public e publica o site (o CSS vai como está no repositório)
+#   2b. testes de ponta a ponta: o robô usa o app nos emuladores (v3.31, tests-e2e)
+#   3. só se os TRÊS passarem: confere a pasta public e publica o site (o CSS vai como está no repositório)
 #   4. publica as regras do Firestore (firestore.rules), para o servidor ficar igual ao repositório
 #      -> esse passo só roda depois de ligado (veja docs/PUBLICAR.md, "Publicar as regras pelo GitHub")
 #
