@@ -13,7 +13,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
@@ -24,6 +24,7 @@ const HOST = '127.0.0.1';
 const PORTA_SITE = 4321;
 const SITE = `http://localhost:${PORTA_SITE}/`;
 const PASTA = new URL('../public/', import.meta.url).pathname;
+const TELAS = new URL('./telas/', import.meta.url).pathname;
 
 const ADMIN = { email: 'admin@teste.local', senha: 'senha-de-teste-123' };
 const TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90'; // link pessoal do votante (32 letras hexadecimais)
@@ -59,7 +60,11 @@ function servirSite() {
 }
 
 /** Grava direto no banco do emulador, sem passar pelas regras (prepara a semana). */
-const semRegras = (fn) => env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
+async function semRegras(fn) {
+  let resultado; // withSecurityRulesDisabled não devolve o valor da função, então guardamos aqui
+  await env.withSecurityRulesDisabled(async (ctx) => { resultado = await fn(ctx.firestore()); });
+  return resultado;
+}
 
 /** Cria a conta do administrador no emulador de login e devolve o uid. */
 async function criarContaAdmin() {
@@ -142,6 +147,12 @@ async function esperarNoBanco(descricao, ler, condicao, prazo = 10000) {
   assert.fail(`${descricao}: não aconteceu a tempo (último valor: ${JSON.stringify(ultimo)})`);
 }
 
+/** Guarda uma foto da tela (o GitHub anexa a pasta quando o teste falha). */
+async function foto(pg, nome) {
+  await mkdir(TELAS, { recursive: true });
+  await pg.screenshot({ path: join(TELAS, `${nome}.png`), fullPage: true }).catch(() => {});
+}
+
 const lerDoc = (...caminho) => async (db) => { const s = await getDoc(doc(db, ...caminho)); return s.exists() ? s.data() : null; };
 const lerTrocas = async (db) => (await getDocs(collection(db, 'enquetes', 'e1', 'trocas'))).docs.map((d) => d.data());
 
@@ -165,6 +176,9 @@ test('semana completa: votar, gerar e publicar a escala, pedir e autorizar troca
   const votante = await novaPessoa();
   const admin = await novaPessoa();
 
+  // Depois de cada passo (dando certo ou não), guarda a tela das duas pessoas.
+  t.afterEach(async (sub) => { const n = sub.name.slice(0, 2).replace('.', ''); await foto(votante, `${n}-votante`); await foto(admin, `${n}-admin`); });
+
   await t.test('1. votante entra pelo link pessoal e vota', async () => {
     await votante.goto(`${SITE}#convite-${TOKEN}`);
     await votante.waitForSelector('#aceite-privacidade, [data-acao="aba"]', { timeout: 20000 });
@@ -174,9 +188,9 @@ test('semana completa: votar, gerar e publicar a escala, pedir e autorizar troca
     await celulas.first().waitFor();
     assert.equal(await celulas.count(), TURNOS.length, 'a grade de votar mostra um botão por horário');
     for (let i = 0; i < TURNOS.length; i++) await celulas.nth(i).click();
-    // Se nenhum ponto vier marcado, marca o único ponto.
-    const ponto = votante.locator('[data-acao="alternar-ponto-voto"]').first();
-    if (!(await ponto.isChecked())) await ponto.check();
+    // Com mais de um ponto aparece a escolha dos pontos; se vier sem nenhum marcado, marca o primeiro.
+    const ponto = votante.locator('[data-acao="alternar-ponto-voto"]');
+    if (await ponto.count() && !(await ponto.first().isChecked())) await ponto.first().check();
     await votante.locator('[data-acao="salvar-voto"]').first().click();
     const voto = await esperarNoBanco('voto do Victor gravado', lerDoc('enquetes', 'e1', 'votos', 'pV'),
       (v) => v?.disponibilidade?.[PONTO]?.length === TURNOS.length);

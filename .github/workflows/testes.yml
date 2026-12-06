@@ -56,3 +56,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Telas do robô (quando falha)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: telas-do-robo
+          path: tests-e2e/telas/
