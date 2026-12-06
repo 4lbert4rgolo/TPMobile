@@ -71,7 +71,7 @@ jobs:
 
   site:
     name: Publicar o site
-    needs: [unitarios, regras]
+    needs: [unitarios, regras, ponta_a_ponta]
     runs-on: ubuntu-latest
     permissions:
       contents: read
