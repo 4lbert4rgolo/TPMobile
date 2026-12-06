@@ -99,8 +99,9 @@ async function semear() {
       dias: [{ data: dia, ativo: true, motivo: '' }], turnos: TURNOS, pontos: [PONTO], bloqueios: [],
       regras: { maxIrmas: 3, parFixo: 'preferencia', umaVezPorDia: true },
     });
-    // Os outros já votaram em tudo (o Victor vota pela tela, no passo 1).
-    for (const p of pubs.filter((x) => x.id !== 'pV')) {
+    // André, Beatriz e Clara já votaram em tudo. O Victor vota pela tela (passo 1) e o Daniel só depois
+    // da escala publicada (assim o Victor com certeza entra na escala, e o Daniel fica livre para substituir).
+    for (const p of pubs.filter((x) => !['pV', 'pD'].includes(x.id))) {
       await setDoc(doc(db, 'enquetes', 'e1', 'votos', p.id), { publicadorId: p.id, nome: p.nome, disponibilidade: tudo });
     }
   });
@@ -208,9 +209,11 @@ test('semana completa: votar, gerar e publicar a escala, pedir e autorizar troca
     await ir(admin, 'escala');
     await admin.locator('[data-acao="gerar-escala"]').first().click();
     const escala = await esperarNoBanco('escala gerada', lerDoc('enquetes', 'e1', 'escala', 'atual'), (e) => Boolean(e));
-    assert.ok(JSON.stringify(escala).includes('pV'), 'o Victor entrou na escala');
+    assert.ok(JSON.stringify(escala).includes('pV'), `o Victor entrou na escala: ${JSON.stringify(escala).slice(0, 800)}`);
     await admin.locator('[data-acao="publicar-escala"]').first().click();
     await esperarNoBanco('escala publicada', lerDoc('enquetes', 'e1'), (e) => e?.status === 'publicada');
+    // Agora o Daniel diz que pode nos dois horários (ele vai ser o substituto).
+    await semRegras((db) => setDoc(doc(db, 'enquetes', 'e1', 'votos', 'pD'), { publicadorId: 'pD', nome: 'Daniel', disponibilidade: tudo }));
   });
 
   await t.test('3. votante pede troca na Minha escala', async () => {
