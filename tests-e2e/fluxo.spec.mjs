@@ -4,7 +4,8 @@
  *   1. o votante entra pelo link pessoal e vota;
  *   2. o administrador entra com e-mail e senha, gera e publica a escala;
  *   3. o votante pede troca na Minha escala;
- *   4. o administrador autoriza o substituto.
+ *   4. o administrador autoriza o substituto;
+ *   5. o administrador baixa o backup, que precisa trazer o pedido de troca.
  * Depois de cada passo, o teste confere no banco se o que devia ser gravado foi gravado.
  *
  * Como rodar: npm run test:e2e (abre os emuladores, roda este arquivo e fecha tudo).
@@ -240,6 +241,22 @@ test('semana completa: votar, gerar e publicar a escala, pedir e autorizar troca
     const texto = JSON.stringify(escala);
     assert.ok(texto.includes('pD'), 'o Daniel entrou na escala');
     assert.ok(!texto.includes('"pV"'), 'o Victor saiu da escala');
+  });
+
+  await t.test('5. administrador baixa o backup, com o pedido de troca', async () => {
+    await admin.locator('#modal [data-acao="fechar-modal"]').first().click();
+    await admin.locator('[data-acao="menu"]').first().click();
+    await admin.locator('[data-acao="privacidade"]').first().click();
+    const [arquivo] = await Promise.all([admin.waitForEvent('download'), admin.locator('[data-acao="backup"]').first().click()]);
+    const backup = JSON.parse(await readFile(await arquivo.path(), 'utf8'));
+    assert.equal(backup.app, 'TPMobile');
+    assert.equal(backup.publicadores.length, 5);
+    const [semana] = backup.enquetes;
+    assert.equal(semana.enquete.id, 'e1');
+    assert.equal(semana.votos.length, 5, 'os votos dos cinco');
+    assert.equal(semana.trocas.length, 1, 'o pedido de troca está no backup');
+    assert.equal(semana.trocas[0].status, 'resolvida');
+    assert.ok(Array.isArray(backup.novidades), 'o mural de novidades está no backup');
   });
 
   assert.deepEqual([...votante.erros, ...admin.erros], [], 'nenhum erro de JavaScript nas telas');
