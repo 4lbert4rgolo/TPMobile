@@ -13,13 +13,13 @@ O site é um **app instalável** (PWA): ganha ícone na tela do celular, abre em
 | **Android e computador** | O app instalado usa o mesmo armazenamento do navegador. A pessoa continua logada. |
 | **iPhone** | O app da tela inicial tem armazenamento próprio, separado do Safari. Ele abre **sem login**, mesmo que a pessoa já tenha entrado no Safari. |
 
-**No iPhone, como entrar no app instalado:** copie a mensagem com o link pessoal (segure o dedo nela e toque em Copiar), abra o app pelo ícone e cole no campo **"Recebeu um link pessoal?"** da tela de entrada. O app acha o link no meio do texto e entra. Isso só é preciso uma vez.
+**No iPhone, como entrar no app instalado:** abra o app pelo ícone e digite o **código pessoal** no campo **"Digite o seu código"** da tela de entrada. Também dá para copiar a mensagem do WhatsApp (segure o dedo nela e toque em Copiar) e colar no mesmo campo: o app acha o link ou o código no meio do texto. Isso só é preciso uma vez.
 
 ## Enviei o link pessoal e depois o link geral. Dá problema?
 Não.
 - No **mesmo navegador (ou no mesmo app instalado)** em que a pessoa já entrou, o link geral abre direto na tela dela, sem pedir nada.
-- Em **outro navegador ou aparelho** (por exemplo, abrir pelo WhatsApp num navegador e depois pelo Chrome), aparece a tela de entrada. A pessoa toca no link pessoal de novo ou cola no campo "Recebeu um link pessoal?".
-- O link pessoal pode ser usado quantas vezes quiser e em vários aparelhos. Cada aparelho aparece em "aparelho(s)" em Menu > **Links de acesso**.
+- Em **outro navegador ou aparelho** (por exemplo, abrir pelo WhatsApp num navegador e depois pelo Chrome), aparece a tela de entrada. A pessoa toca no link pessoal de novo ou digita o código em "Digite o seu código".
+- O link e o código pessoal podem ser usados quantas vezes quiser e em vários aparelhos (em Menu > Meu código de acesso a pessoa vê o próprio código). Cada aparelho aparece em "aparelho(s)" em Menu > **Links de acesso**.
 
 ## Quando a pessoa pode ficar sem login
 - Tocou em **Sair** (o app pergunta antes, para quem entrou pelo link).
@@ -27,7 +27,7 @@ Não.
 - **iPhone, no Safari comum (sem instalar):** o iOS apaga os dados do site depois de 7 dias sem abrir. O app instalado na tela inicial não tem esse limite.
 - O administrador **revogou** o link ou **removeu o acesso**.
 
-Em todos esses casos, tocar no link pessoal de novo resolve.
+Em todos esses casos, tocar no link pessoal de novo ou digitar o código resolve (se o link foi revogado, o administrador precisa gerar um novo).
 
 ## Atualizações
 Não precisa reinstalar. Quando uma versão nova é publicada, o app instalado pega a novidade na próxima abertura com internet (ele sempre tenta a internet primeiro). Se o ícone da tela inicial mudar numa versão, quem já tinha instalado pode precisar remover e instalar de novo para ver o ícone novo.

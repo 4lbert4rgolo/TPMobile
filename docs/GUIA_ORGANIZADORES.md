@@ -2,6 +2,8 @@
 
 O caminho de cada semana, do começo ao fim. As seções ficam no **☰ Menu**, no canto direito do cabeçalho.
 
+**Vídeos de ajuda:** em Menu > **▶️ Vídeos de ajuda** há um vídeo curto para cada etapa (criar a enquete, acompanhar a votação, montar e publicar a escala, pedidos de troca e, só para o administrador, cadastros e acessos). Os votantes veem só o "Como votar".
+
 ## 0. Pontos (de vez em quando)
 Menu > **Pontos** (ou o botão **Configurar pontos** em Enquetes):
 - **Adicionar** um ponto novo, **trocar o nome**, mudar a **ordem** (↑ ↓) ou **Remover**.
@@ -50,7 +52,11 @@ Menu > **Pontos** (ou o botão **Configurar pontos** em Enquetes):
 Quando um irmão toca em **Preciso trocar** na Minha escala:
 - O horário fica com contorno **bege** na tabela, e aparece o quadro **Pedidos de troca** em cima da escala, com o motivo (se ele escreveu).
 - Abaixo do pedido, o app sugere quem pode entrar: quem **marcou** o horário, de quem participou menos para quem participou mais. "No limite" avisa que a irmã (ou o irmão) já chegou ao máximo da semana.
-- Toque no nome: a pessoa entra no lugar, o pedido é encerrado e o app pergunta se quer **avisar o substituto pelo WhatsApp** (mensagem pronta).
+- **Regra:** quem pede não troca sozinho. Um servo ministerial ou administrador **autoriza** quem entra, e **o par** (quem vai junto naquele horário) fica sabendo.
+- Combine com o irmão e toque no nome dele. O app pede a confirmação: *"Autorizar Fulano no lugar de Ciclano? (horário) — quem vai junto também recebe o aviso."*
+- Ao confirmar, a pessoa entra no lugar e o pedido é encerrado. Saem três avisos no celular: para o **substituto** ("Você entrou na escala"), para **quem pediu** ("Troca resolvida") e para o **par** ("Troca no seu horário").
+- Abre a janela **"Troca autorizada"**, com um botão de **WhatsApp** para o substituto, o par e quem pediu, cada um com a mensagem pronta. Quem não tem telefone cadastrado aparece com "avise pessoalmente".
+- Enquanto ninguém autoriza, quem pediu vê na Minha escala: "Troca pedida: aguardando um organizador autorizar quem vai no seu lugar."
 - Ninguém serve? Toque no horário na tabela e escolha outra pessoa, ou **Dispensar pedido** (a escala não muda).
 
 ## 4. Publicar
@@ -69,7 +75,12 @@ Sugestão para o grupo, depois de publicar:
 ## Tela Início e mural de novidades
 O app abre no **Início**, com o **Resumo da semana** (quantos votaram, escala, trocas e acessos aguardando) e atalhos.
 - Para escrever um aviso no mural: **+ Escrever** em Novidades. Coloque um título (ex.: "Carrinho do Atacadão suspenso no sábado"), o texto e, se quiser, **Mostrar até**: depois dessa data o aviso sai sozinho. Deixe marcado **Avisar todos no celular** para quem ativou os avisos receber na hora.
-- **Editar** e **Apagar** aparecem em cada novidade para servos e administradores.
+- **📷 Adicionar foto** (opcional, uma por novidade): abre a câmera ou a galeria. O celular diminui a foto antes de enviar. No mural ela aparece dentro da novidade e abre em tela cheia ao tocar.
+- **Link do PDF** (opcional): suba o PDF no Google Drive, compartilhe como "Qualquer pessoa com o link: leitor" e cole o link. Só aceita links do Google Drive ou Google Docs. No mural vira o botão **📄 Abrir PDF**. Não use PDFs com telefones ou dados pessoais: quem tiver o link consegue abrir.
+- **Editar** (dá para trocar ou tirar a foto) e **Apagar** (apaga a foto junto) aparecem em cada novidade para servos e administradores.
+
+## Tela Hoje
+Menu > **Hoje** (para todos): quem está em cada ponto hoje, com o horário de agora e o próximo destacados e o WhatsApp de cada um. **Amanhã** mostra o dia seguinte.
 
 ## Prazo da votação
 No editor da enquete, **A votação fecha em** define até quando dá para votar (já vem a véspera do primeiro dia, às 20h; deixe vazio para encerrar à mão).
@@ -82,7 +93,7 @@ Quem ativou os avisos (Menu > 🔔 Avisos no celular) recebe sozinho, sem você 
 - **Abrir votação** → todos recebem "Nova enquete do carrinho".
 - **Publicar para todos** → cada escalado recebe os próprios horários; os outros, "Escala publicada".
 - **Preciso trocar** → os organizadores recebem o pedido.
-- **Resolver o pedido** → o substituto recebe "Você entrou na escala" e quem pediu recebe "Troca resolvida" (o WhatsApp continua oferecido também).
+- **Autorizar a troca** → o substituto recebe "Você entrou na escala", quem pediu recebe "Troca resolvida" e o par recebe "Troca no seu horário" (o WhatsApp continua oferecido também).
 - **Mudar um horário depois de publicar** → quem entrou e quem saiu daquele horário recebem aviso.
 - **Todo dia, a partir das 18h** → quem está escalado amanhã recebe o lembrete com horário, ponto e dupla.
 
@@ -97,8 +108,10 @@ Menu > **Publicadores**. Use a **busca** para achar alguém rápido.
 - Guarde só o necessário. Não registre idade, saúde ou outros detalhes.
 
 ## Só para o administrador
-- **Usuários:** aprovar contas novas, definir o perfil (**Votante**, **Servo Ministerial** ou **Administrador**; anciãos ficam como Administrador), ligar o acesso ao nome na lista e remover acessos. Tem busca por nome, e-mail ou perfil. Cada pessoa mostra se já aceitou o aviso de privacidade e quando.
+- **Links de acesso:** gerar, enviar, gerar de novo e revogar o **link e o código pessoal** de cada um, escolhendo o perfil (Votante, Servo Ministerial ou Administrador). Veja [COMO_ENTRAR.md](COMO_ENTRAR.md).
+- **Usuários:** quem tem acesso, com o perfil de cada um (anciãos ficam como Administrador). Mudar o perfil, ligar o acesso ao nome na lista e remover acessos. Tem busca por nome, e-mail ou perfil. Cada pessoa mostra se já aceitou o aviso de privacidade e quando.
+- **Relatório do mês:** quantas vezes cada um participou nas escalas publicadas do mês, com **Baixar planilha (Excel)**.
 - **Auditoria:** tudo o que os organizadores fizeram (escala, enquetes, votos lançados, publicadores, pontos, usuários, links, dados), os aceites de privacidade e os pedidos de troca, com nome, data e hora. Use a busca e o filtro por área.
-- **Links de acesso:** gerar, enviar, gerar de novo e revogar os links pessoais. Veja [COMO_ENTRAR.md](COMO_ENTRAR.md).
-- **Privacidade e dados** (no menu): **Baixar backup** e **Apagar dados antigos** (enquetes que terminaram há mais de 3 meses; o backup é baixado antes).
+- **Erros recentes:** os últimos erros que aconteceram nos celulares de quem usa o app (mensagem, tela, pessoa, navegador e versão), para saber de um problema sem esperar alguém reclamar. Registros com mais de 30 dias são apagados sozinhos.
+- **Privacidade e dados** (no menu): **Baixar backup**, **Restaurar backup** (mostra antes o que vai mudar, baixa um backup de agora e nunca apaga nada) e **Apagar dados antigos** (enquetes que terminaram há mais de 3 meses; o backup é baixado antes).
 - O **backup automático** diário no Google Drive roda sozinho depois de instalado: veja [../scripts/apps-script/README.md](../scripts/apps-script/README.md).

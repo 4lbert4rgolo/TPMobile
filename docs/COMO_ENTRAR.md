@@ -1,60 +1,51 @@
 # Como cada pessoa entra no app
 
-Há dois jeitos. O **link pessoal** é o mais fácil e é o recomendado para quem tem dificuldade com tecnologia.
+Desde a v3.25, **todos entram pelo link ou pelo código pessoal**, sem e-mail e sem senha. Só o administrador principal entra com e-mail e senha. Não existe mais "Criar conta".
 
 Dentro do app, as seções ficam no **☰ Menu** (canto direito do cabeçalho).
 
-## Jeito 1: link pessoal (sem e-mail e sem senha)
-**Para o administrador:**
+## Link e código pessoal
+
+Cada pessoa recebe um **link** e um **código** de 8 letras e números (ex.: `ABCD-2345`). Os dois levam ao mesmo acesso, com o perfil escolhido pelo administrador. O código não usa 0/O nem 1/I/L, para ninguém confundir, e pode ser digitado com ou sem traço, em maiúscula ou minúscula.
+
+### Para o administrador
 1. Abra Menu > **Links de acesso**. Use a busca para achar alguém rápido.
-2. Toque em **Gerar links para quem ainda não tem**.
-3. Em cada nome, toque em **Enviar no WhatsApp** e escolha a conversa da pessoa. A mensagem já vai pronta, com o link.
+2. Em cada nome, escolha o **perfil** do link: **Votante**, **Servo Ministerial** ou **Administrador** (anciãos ficam como Administrador). Cada pessoa tem uma linha só, então não há como criar acesso duplicado.
+3. Toque em **Gerar links para quem ainda não tem** (ou em **Gerar link** numa pessoa).
+4. Toque em **Enviar no WhatsApp** e escolha a conversa da pessoa. A mensagem já vai pronta, **com o link e o código**. A coluna **Código** tem **Copiar**, para mandar por outro meio.
+5. Para mudar o perfil de alguém depois, troque na própria linha. Vale para todos os aparelhos da pessoa.
 
-**Para o publicador:** é só tocar no link que recebeu. Na primeira vez, o app mostra o aviso de privacidade: é só ler, marcar "Li e concordo" e continuar. Depois o app já sabe quem é e mostra a enquete para votar. Nas próximas vezes, basta abrir o app de novo no mesmo aparelho. Se o app pedir de novo, toque no link outra vez. Para instalar o app no celular, veja [APP_INSTALAVEL.md](APP_INSTALAVEL.md).
+### Para o publicador
+- **Jeito mais fácil:** tocar no link que recebeu no WhatsApp.
+- **Ou:** abrir https://tpmobile-81727.web.app, digitar o código em **"Digite o seu código"** e tocar em **Entrar**. O campo também aceita o link colado.
+- Na primeira vez, o app mostra o aviso de privacidade: é só ler, marcar "Li e concordo" e continuar. Depois o app já sabe quem é e mostra a enquete para votar.
+- Nas próximas vezes, basta abrir o app de novo no mesmo aparelho. Se o app pedir de novo, toque no link ou digite o código outra vez.
+- **Outro celular?** Em Menu > **🔑 Meu código de acesso** a pessoa vê o próprio código, para entrar no aparelho novo.
+- Para instalar o app no celular, veja [APP_INSTALAVEL.md](APP_INSTALAVEL.md). Na tela de entrada há o vídeo **"▶ Como votar"**, de 1min45.
 
-**Cuidados:**
-- Quem tiver o link entra como aquela pessoa (só para votar e ver a escala). Envie cada link só para a pessoa certa.
-- Se um link for parar em mãos erradas, use **Revogar** (ou **Gerar novo**): o link para de funcionar e os aparelhos que o usavam saem.
-- Quem usa "Letras maiores" (no ☰ Menu, ou na tela de entrada) fica com tudo maior e mais fácil de tocar.
+### Cuidados
+- Quem tiver o link **ou** o código entra como aquela pessoa, com o perfil do link. Mande cada um só para a pessoa certa.
+- Links de **Administrador** dão acesso total sem senha. A tela Links de acesso mostra uma caixa vermelha com quem tem esse perfil: deixe só quem realmente precisa.
+- Se um link ou código for parar em mãos erradas, use **Revogar** (desliga os dois) ou **Gerar novo** (troca os dois): os aparelhos que usavam o antigo saem na hora.
+- Quem usa **Letras maiores** (no ☰ Menu ou no alto da tela de entrada) fica com tudo maior e mais fácil de tocar. O **Tema** (claro, escuro ou automático) também fica nos dois lugares.
 
-## Jeito 2: conta com e-mail e senha
+## E-mail e senha (só o administrador principal)
+Na tela de entrada, toque em **Entrar com e-mail e senha**, no link pequeno embaixo do campo do código.
+- Esqueceu a senha? **Esqueci a minha senha** manda um e-mail para criar outra.
+- Contas antigas de e-mail que ainda aguardam aprovação veem "Conta aguardando aprovação" e o botão **Já fui aprovado: atualizar**.
 
-## Para o publicador (votante)
-1. Abre o endereço do app no celular (o link vem no grupo).
-2. Toca em **Criar conta** e preenche o **nome** (como aparece na lista de publicadores), um **e-mail** e uma **senha** com pelo menos 6 caracteres.
-3. Aparece "Conta aguardando aprovação". É normal: um administrador precisa liberar o acesso.
-4. Quando for liberado, entra de novo (ou toca em "Já fui aprovado: atualizar"). Na primeira vez, confirma o aviso de privacidade ("Li e concordo") e vê a enquete aberta.
-5. Marca os horários em cada ponto (1 toque marca "posso"; outro toque desmarca) e toca em **Salvar meus votos**. Pode voltar e mudar até a votação encerrar.
-6. Depois que a escala for publicada, ela aparece em Menu > **Escala**, com os horários dele em destaque.
-7. Em Menu > **Minha escala** ele vê só os próprios horários, com quem vai estar, e pode levá-los para o calendário do celular (**Google Agenda** em cada horário, ou **Levar tudo para o calendário** no iPhone). Se não puder ir, toca em **Preciso trocar** naquele horário.
-
-Esqueceu a senha? Na tela de entrada, **Esqueci a minha senha** manda um e-mail para criar outra.
-
-## Para o administrador (liberar e cuidar dos acessos)
-1. Entre no app e abra Menu > **Usuários**. Quem acabou de criar conta aparece no topo, em amarelo. A busca acha qualquer pessoa por nome, e-mail ou perfil.
-2. Escolha o **perfil**:
-   - **Votante:** vota e vê a escala.
-   - **Servo Ministerial:** também cria enquetes, cadastra publicadores e monta a escala.
-   - **Administrador:** tudo isso, mais usuários, links de acesso e backup. **Anciãos ficam como Administrador.**
-3. Escolha o **publicador** da lista que corresponde à pessoa. Se o nome da conta for igual ao da lista, o app já sugere. Sem essa ligação, a pessoa não vê a "Minha escala".
-4. Toque em **Salvar**.
-
-Para **alterar** alguém, mude o nome, o perfil ou o publicador na própria linha e toque em Salvar.
-Para **remover**, toque em **Remover acesso** (ou **Recusar**, para quem ainda aguarda): a pessoa perde o acesso na hora. Em "Acessos removidos" você pode **Reativar como votante** ou **Excluir registro**.
-O app não deixa remover a si mesmo nem tirar o perfil do único administrador.
+## Usuários (só o administrador)
+Menu > **Usuários** mostra quem tem acesso. A busca acha qualquer pessoa por nome, e-mail ou perfil.
+- Quem entra por link aparece numa linha só, mesmo usando vários aparelhos. Mudar o perfil ali também muda o do link.
+- **Remover acesso** bloqueia na hora. Em "Acessos removidos" dá para **Reativar como votante** ou **Excluir registro**.
+- Cada pessoa mostra se já aceitou o aviso de privacidade e quando.
+- O app não deixa remover a si mesmo nem tirar o perfil do único administrador.
 
 Quem não usa o celular continua podendo votar: um servo ministerial ou administrador lança os votos em nome dele em Menu > **Votos**.
 
-## Textos prontos para o grupo
-**Com link pessoal** (cada um recebe o seu pelo botão *Enviar no WhatsApp*):
-> Irmãos, a enquete do carrinho agora é pelo aplicativo. Cada um vai receber no particular um link só seu: é só tocar nele para entrar e marcar os horários, sem senha. Não repasse o seu link. Depois que a escala sair, em ☰ Menu > *Minha escala* você vê os seus horários.
+## Texto pronto para o grupo
+Cada um recebe o seu link e código no particular, pelo botão *Enviar no WhatsApp*. Depois, no grupo:
+> Irmãos, a enquete do carrinho é pelo aplicativo. Cada um recebeu no particular um link e um código só seus: é só tocar no link (ou digitar o código em https://tpmobile-81727.web.app) para entrar e marcar os horários, sem senha. Não repasse o seu link nem o código. Na tela de entrada tem um vídeo curto de como votar. Depois que a escala sair, em ☰ Menu > *Minha escala* você vê os seus horários.
 
-**Com conta de e-mail e senha:**
-> Irmãos, a enquete do carrinho agora é pelo aplicativo: https://tpmobile-81727.web.app
-> 1) Toque em *Criar conta* e use o seu nome completo, um e-mail e uma senha.
-> 2) Avise o irmão responsável para liberar o seu acesso.
-> 3) Depois é só marcar os horários em que pode e salvar. Dá para mudar até a enquete encerrar.
-> Quem tiver dificuldade pode votar aqui no grupo, que alguém lança por você.
-
-## Se alguém não tem e-mail
-O login do app usa e-mail e senha. Quem não tem e-mail pode criar um gratuito (Gmail, por exemplo) ou votar pelo grupo, com um servo ministerial ou administrador lançando o voto em Menu > Votos. O link pessoal também resolve: não precisa de e-mail.
+## Se alguém não tem celular ou WhatsApp
+Ninguém precisa de e-mail. Quem não tem WhatsApp pode receber o código anotado num papel e digitar no app. Quem não usa celular vota pelo grupo ou falando com um organizador, que lança o voto em Menu > **Votos**.
