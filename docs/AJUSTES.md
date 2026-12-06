@@ -1,6 +1,6 @@
 # Histórico de versões do TPMobile
 
-**Versão atual: v3.30 (preparada em 04/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
+**Versão atual: v3.31 (preparada em 06/12/2026).** As versões aparecem da mais antiga (no começo) para a mais nova (no fim). Os passos "Para publicar" de cada versão já foram feitos; ficam aqui só como registro.
 
 | Versão | Resumo |
 |---|---|
@@ -567,3 +567,12 @@ Código: `scripts/apps-script/Notificacoes.gs`; testes novos em `tests/apps-scri
 - `GUIA_ORGANIZADORES.md`: troca **autorizada** com aviso ao par (v3.21), novidades com **foto e PDF** (v3.22), **vídeos de ajuda**, tela **Hoje**, relatório do mês, restaurar backup e **Erros recentes**.
 - `README.md`: linha da versão enxuta (o histórico fica só aqui), código pessoal, tema, Hoje, vídeos, troca autorizada, novidades com foto, relatório, restaurar backup, erros recentes e App Check.
 - `APP_INSTALAVEL.md`, `CONFIGURAR_FIREBASE.md` (primeiro administrador criado no console, sem "Criar conta"), `SEGURANCA.md` (login) e cabeçalho do `MELHORIAS.md`.
+
+## v3.31 — Testes de ponta a ponta, backup completo e site de prévia (06/12/2026)
+
+Etapas 5 e 6 do plano (`docs/MELHORIAS.md`).
+
+- **Testes de ponta a ponta** (`tests-e2e/fluxo.spec.mjs`, `npm run test:e2e`): um robô (Playwright + Chromium) usa o app ligado aos emuladores do Firebase e faz a semana inteira: o votante entra pelo link e vota; o administrador entra com e-mail e senha, gera e publica a escala; o votante pede troca; o administrador autoriza o substituto; o backup baixado traz o pedido de troca. Roda no GitHub a cada envio e **trava a publicação** se falhar. Quando falha, as fotos das telas ficam anexadas na execução (`telas-do-robo`).
+- O app só fala com os emuladores quando o robô pede e o endereço é `localhost` (`emuladorDoTeste` em `data.js`); no site oficial nada muda. O `firebase.json` ganhou o emulador de login (porta 9099).
+- **Backup completo:** o "Baixar backup" agora inclui os **pedidos de troca** de cada enquete e o **mural de novidades** (texto, PDF e se tem foto; as fotos ficam de fora por serem grandes), e faz as buscas **em paralelo** (antes era um pedido de cada vez). O restaurar já sabia ler os pedidos de troca.
+- **Site de prévia** (`.github/workflows/previa.yml`): publica o branch no canal `previa` do Firebase Hosting, num endereço fixo, para testar no celular antes do merge. **Desligado até você ligar:** precisa liberar o domínio da prévia no reCAPTCHA do App Check e no login do Firebase e criar a variável `PREVIA_LIGADA` (passo a passo em `docs/PUBLICAR.md`). A prévia usa o mesmo banco do site oficial.

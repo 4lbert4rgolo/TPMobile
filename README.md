@@ -3,7 +3,7 @@
 App web da congregação Parque das Palmeiras para montar a escala dos carrinhos do testemunho público. Os publicadores votam nos horários em que podem, e o app monta a escala sozinho, respeitando as regras da congregação. Depois, os organizadores ajustam a escala e a publicam para todos.
 
 - **Endereço:** https://tpmobile-81727.web.app
-- **Versão atual:** v3.30 (04/12/2026: envio das notificações mais resistente a falhas do Google). O que mudou em cada versão está em [docs/AJUSTES.md](docs/AJUSTES.md); a segurança, em [docs/SEGURANCA.md](docs/SEGURANCA.md).
+- **Versão atual:** v3.31 (06/12/2026: testes de ponta a ponta com um robô, backup com pedidos de troca e novidades, site de prévia). O que mudou em cada versão está em [docs/AJUSTES.md](docs/AJUSTES.md); a segurança, em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 - **Tecnologia:** HTML, JavaScript (módulos, sem framework) e Tailwind CSS no navegador; Firebase (Authentication, Firestore e Hosting) como servidor.
 
 ## Perfis
@@ -132,6 +132,7 @@ public/                    site (pasta publicada no Firebase Hosting)
 firestore.rules            regras de segurança do banco
 tests/                     testes do código (`npm test`)
 tests-regras/              testes das regras do Firestore no emulador (`npm run test:regras`)
+tests-e2e/                 robô que usa o app nos emuladores: votar, escala, troca, backup (`npm run test:e2e`)
 scripts/verificar-publicacao.mjs   confere a pasta public antes de publicar
 scripts/apps-script/       backup automático no Google Drive
 .github/workflows/         testes a cada envio e publicação automática do master
@@ -151,6 +152,7 @@ Com o `firebase-config.js` preenchido, o app local usa os **dados reais**. Para 
 |---|---|
 | `npm test` | Roda os testes do código (gerador, equilíbrio, controle de versão, Minha escala, busca, pontos, relatórios, auditoria, trocas, importação, retenção). Precisa só do Node 18+ |
 | `npm run test:regras` | Testa as regras do Firestore no emulador (precisa de Java e `npm install`) |
+| `npm run test:e2e` | Testes de ponta a ponta: o robô (Playwright) usa o app nos emuladores (precisa de Java, `npm install` e `npx playwright install chromium`) |
 | `npm run serve` | Abre o site em http://localhost:8080 |
 | `npm install` e `npm run css` | Refazem o `tailwind.css` depois de usar classes novas do Tailwind |
 | `npm run verificar` | Confere a pasta `public` antes de publicar |
