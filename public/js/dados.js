@@ -140,19 +140,25 @@ async function atualizarResumoLimpeza() {
 /* ------------------------------------------------------------ backup */
 
 /** Junta tudo em um objeto simples, pronto para virar JSON. */
+/**
+ * Junta tudo num objeto só (o arquivo de backup).
+ * v3.31: inclui os pedidos de troca de cada enquete e o mural de novidades (o texto; as fotos ficam de fora
+ * por serem grandes), e busca tudo em paralelo: com 40 publicadores e várias enquetes, era um pedido de cada vez.
+ */
 export async function montarBackup(backend = estado.backend) {
-  const [publicadores, config, enquetes, usuarios] = await Promise.all([
+  const [publicadores, config, enquetes, usuarios, novidades] = await Promise.all([
     backend.listarPublicadores(), backend.getConfig(), backend.listarEnquetes(), backend.listarUsuarios(),
+    backend.listarNovidades ? backend.listarNovidades().catch(() => []) : [],
   ]);
-  const padroes = [];
-  for (const p of publicadores) {
+  // Promise.all dispara os pedidos ao mesmo tempo e espera todos; a ordem do resultado é a mesma da lista.
+  const padroes = (await Promise.all(publicadores.map(async (p) => {
     const padrao = await backend.getPadrao(p.id);
-    if (padrao) padroes.push({ publicadorId: p.id, ...padrao });
-  }
-  const dadosEnquetes = [];
-  for (const e of enquetes) {
-    dadosEnquetes.push({ enquete: e, votos: await backend.listarVotos(e.id), escala: await backend.getEscala(e.id) });
-  }
+    return padrao ? { publicadorId: p.id, ...padrao } : null;
+  }))).filter(Boolean);
+  const dadosEnquetes = await Promise.all(enquetes.map(async (e) => {
+    const [votos, escala, trocas] = await Promise.all([backend.listarVotos(e.id), backend.getEscala(e.id), backend.listarTrocas(e.id)]);
+    return { enquete: e, votos, escala, trocas };
+  }));
   return {
     app: 'TPMobile',
     geradoEm: new Date().toISOString(),
@@ -162,6 +168,7 @@ export async function montarBackup(backend = estado.backend) {
     costumes: padroes,
     enquetes: dadosEnquetes,
     usuarios: usuarios.map(({ id, nome, email, papel, publicadorId }) => ({ id, nome, email, papel, publicadorId })),
+    novidades: novidades.map(({ id, titulo, texto, ate, pdf, temFoto, autorNome, criadoISO }) => ({ id, titulo, texto, ate, pdf: pdf || null, temFoto: !!temFoto, autorNome, criadoISO })),
   };
 }
 

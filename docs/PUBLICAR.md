@@ -5,10 +5,12 @@ O site é publicado sozinho pelo GitHub Actions (`.github/workflows/`):
 
 1. **A cada envio ao GitHub** numa branch (menos o `master`), o fluxo **Testes** roda:
    - `npm test` e `npm run verificar` (testes do código e conferência da pasta `public`);
-   - os testes das **regras do Firestore** no emulador.
+   - os testes das **regras do Firestore** no emulador;
+   - os **testes de ponta a ponta** (v3.31): um robô abre o app nos emuladores e faz a semana inteira (veja abaixo);
+   - o **site de prévia**, se estiver ligado (veja abaixo).
 2. **Quando algo entra no `master`** (push ou merge de uma branch), o fluxo **Deploy para o Firebase Hosting** (v3.23: esteira única) faz, nesta ordem:
-   1. testes do código **e** testes das regras do Firestore (os dois precisam passar);
-   2. refaz o CSS (`npm run css`), confere a pasta `public` e publica o site em https://tpmobile-81727.web.app;
+   1. testes do código, testes das regras do Firestore **e** testes de ponta a ponta (os três precisam passar);
+   2. confere a pasta `public` e publica o site em https://tpmobile-81727.web.app (o CSS vai como está no repositório);
    3. publica as regras do Firestore (**só depois de ligado**, veja abaixo).
 
 Para acompanhar: no GitHub, aba **Actions**. Verde = deu certo; vermelho = algo falhou e o site **não** foi publicado (o site anterior continua no ar).
@@ -19,6 +21,29 @@ Para acompanhar: no GitHub, aba **Actions**. Verde = deu certo; vermelho = algo 
 3. Se o arquivo `firestore.rules` mudou e a publicação das regras pelo GitHub ainda não foi ligada, publique as regras à mão (passo abaixo).
 4. No computador, atualize a sua cópia: `git checkout master` e `git pull`.
 5. Abra o site e atualize com **Ctrl+F5**. O app instalado no celular pega a versão nova na próxima abertura com internet.
+
+## Testes de ponta a ponta (v3.31)
+Arquivo `tests-e2e/fluxo.spec.mjs`. Um robô (Playwright, com o navegador Chromium) usa o app de verdade, ligado aos **emuladores** do Firebase (login e banco no próprio computador do GitHub, nada no banco oficial), e faz:
+1. o votante entra pelo **link pessoal** e vota;
+2. o administrador entra com **e-mail e senha**, **gera** e **publica** a escala;
+3. o votante pede **troca** na Minha escala;
+4. o administrador **autoriza** o substituto;
+5. o administrador baixa o **backup**, que precisa trazer o pedido de troca.
+
+Depois de cada passo o teste confere no banco do emulador se a gravação aconteceu. Se falhar, as fotos das telas ficam anexadas na execução, em **telas-do-robo**.
+- Pelo terminal (precisa do Java): `npm install`, `npx playwright install chromium` e `npm run test:e2e`.
+- O app só fala com os emuladores quando o robô pede e o endereço é `localhost`; no site oficial isso é ignorado (`emuladorDoTeste` em `data.js`).
+
+## Site de prévia (v3.31, desligado até você ligar)
+O fluxo **Site de prévia** (`.github/workflows/previa.yml`) publica o branch enviado num endereço separado (canal `previa` do Firebase Hosting), para testar no celular **antes** do merge. O endereço é sempre o mesmo (`https://tpmobile-81727--previa-XXXXXXXX.web.app`); cada envio troca o que está lá.
+
+**Atenção:** a prévia usa o **mesmo banco** do site oficial. O que for feito nela (votos, escala, trocas) vale de verdade. Use para ver telas e testar com cuidado.
+
+Para ligar (uma vez):
+1. No GitHub: **Actions > Site de prévia > Run workflow** (escolha o branch). No fim do log aparece o endereço da prévia.
+2. No Google Cloud (projeto TPMOBILE): **Segurança > reCAPTCHA** (Fraud Defense) > a chave do App Check > **Domínios** > adicione o domínio da prévia (`tpmobile-81727--previa-XXXXXXXX.web.app`) e salve. Sem isso, o App Check barra a prévia e ela não consegue ler o banco.
+3. No Firebase: **Authentication > Configurações > Domínios autorizados** > adicione o mesmo domínio.
+4. No GitHub: **Settings > Secrets and variables > Actions > Variables** > crie `PREVIA_LIGADA` com o valor `true`. A partir daí, todo envio de branch atualiza a prévia sozinho.
 
 ## Regras do Firestore
 

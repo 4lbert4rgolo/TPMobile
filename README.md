@@ -3,7 +3,7 @@
 App web da congregação Parque das Palmeiras para montar a escala dos carrinhos do testemunho público. Os publicadores votam nos horários em que podem, e o app monta a escala sozinho, respeitando as regras da congregação. Depois, os organizadores ajustam a escala e a publicam para todos.
 
 - **Endereço:** https://tpmobile-81727.web.app
-- **Versão atual:** v3.29 (registro de erros e Apps Script pelo GitHub; v3.28: Firebase 13.4.0; v3.27: Firebase do navegador 12.19.0; vídeos de ajuda regravados; v3.26: tema claro, escuro ou automático; v3.25.1: cores verdes de volta; v3.25: código pessoal e nova tela de entrada; v3.24: aviso dos links de Administrador e limpeza das marcas do script; v3.23: correções da revisão de bugs e esteira única de publicação; v3.22: novidades com foto e link de PDF; v3.21: troca autorizada pelo organizador e aviso ao par; v3.20: vídeos de ajuda dentro do app; v3.19: tela Hoje, relatório do mês e restaurar backup; funciona melhor com internet fraca; App Check ligado; reforço de segurança da v3.14: App Check, política de conteúdo, bibliotecas de Excel no próprio site e regras mais rígidas; veja [docs/SEGURANCA.md](docs/SEGURANCA.md)) (o que mudou em cada versão está em [docs/AJUSTES.md](docs/AJUSTES.md))
+- **Versão atual:** v3.31 (06/12/2026: testes de ponta a ponta com um robô, backup com pedidos de troca e novidades, site de prévia). O que mudou em cada versão está em [docs/AJUSTES.md](docs/AJUSTES.md); a segurança, em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 - **Tecnologia:** HTML, JavaScript (módulos, sem framework) e Tailwind CSS no navegador; Firebase (Authentication, Firestore e Hosting) como servidor.
 
 ## Perfis
@@ -19,7 +19,9 @@ Não existe mais o perfil "Ancião": anciãos recebem o perfil **Administrador**
 ## O que o app faz
 
 **Para quem vota**
-- Entra pelo **link pessoal** (sem e-mail e sem senha) ou com conta de e-mail e senha.
+- Entra pelo **link pessoal** ou digitando o **código pessoal** (ex.: `ABCD-2345`), sem e-mail e sem senha. Só o administrador principal usa e-mail e senha. Em Menu > Meu código de acesso a pessoa vê o próprio código, para usar em outro celular.
+- **Tela Hoje:** quem está em cada ponto hoje e amanhã, com o WhatsApp de cada um.
+- **Vídeos de ajuda** (Menu > Vídeos de ajuda e na tela de entrada): "Como votar" para todos e vídeos curtos de cada etapa para os organizadores.
 - Vê só os pontos em que pode votar e encontra os **horários de costume** já marcados.
 - Um toque marca o horário (**posso**), outro toque desmarca.
 - No **primeiro acesso**, confirma que leu o aviso de privacidade (uma vez só).
@@ -28,7 +30,7 @@ Não existe mais o perfil "Ancião": anciãos recebem o perfil **Administrador**
 - **Preciso trocar:** na Minha escala, pede a troca de um horário (com motivo opcional) e acompanha o pedido.
 - **Avisos no celular** (barra de notificação): nova enquete, lembrete de votar, os próprios horários quando a escala é publicada, **lembrete na véspera** (às 18h), mudanças na escala e trocas. Ativa em Menu > 🔔 Avisos no celular.
 - **Prazo da votação:** a enquete fecha sozinha na data e hora marcadas; quem não votou recebe um lembrete às 18h da véspera do prazo.
-- **Letras maiores**, **app instalável** no celular e **app Android** (.apk enviado pelo WhatsApp).
+- **Letras maiores**, **tema claro, escuro ou automático**, **app instalável** no celular e **app Android** (.apk enviado pelo WhatsApp).
 
 **Para os organizadores**
 - **Pontos** (Menu > Pontos): criar, renomear, reordenar, remover e marcar quais estão **em uso**. Renomear atualiza o "Onde vota" dos publicadores, os horários de costume e os rascunhos.
@@ -38,7 +40,9 @@ Não existe mais o perfil "Ancião": anciãos recebem o perfil **Administrador**
 - **Dois organizadores ao mesmo tempo:** cada troca grava só aquele horário em cima da versão mais nova do banco. Se outra pessoa mudou o mesmo horário, nada é apagado: o app avisa e mostra a versão nova. A tela mostra quem fez a última alteração.
 - **Equilíbrio entre semanas:** quem participou menos nas últimas 4 escalas tem prioridade (pode desligar em cada enquete).
 - **Busca** nas listas de Publicadores, Usuários e Links de acesso.
-- **Pedidos de troca:** aparecem em destaque na Escala, com os substitutos sugeridos (quem marcou o horário, primeiro quem participou menos). Um toque coloca o substituto no lugar e oferece avisá-lo pelo WhatsApp.
+- **Pedidos de troca:** aparecem em destaque na Escala, com os substitutos sugeridos (quem marcou o horário, primeiro quem participou menos). O organizador **autoriza** quem entra; o substituto, quem pediu e **o par** recebem o aviso, e a janela "Troca autorizada" oferece o WhatsApp de cada um.
+- **Mural de novidades** na tela Início, com **foto** (opcional) e **link de PDF** do Google Drive.
+- **Relatório do mês** (administrador): participações de cada um no mês, com planilha Excel.
 - **Auditoria** (Menu > Auditoria, administrador): quem fez o quê e quando, com busca e filtro por área. Cada escala também tem o seu **Histórico** (organizadores).
 - **Importar publicadores** de uma planilha (.xlsx/.csv ou colando as linhas), com prévia e modelo para baixar.
 - **Arquivar** enquetes passadas: saem da lista sem apagar nada.
@@ -48,7 +52,9 @@ Não existe mais o perfil "Ancião": anciãos recebem o perfil **Administrador**
 **Dados e segurança**
 - Regras do Firestore (`firestore.rules`) controlam quem lê e grava cada coisa.
 - Tela **Privacidade e dados** no menu. Votos e escalas ficam guardados por 3 meses.
-- **Baixar backup** (administrador) e **Apagar dados antigos** (sempre baixa o backup antes).
+- **Baixar backup**, **Restaurar backup** (com prévia, nunca apaga nada) e **Apagar dados antigos** (sempre baixa o backup antes), só para o administrador.
+- **Erros recentes** (administrador): os erros que acontecem nos celulares ficam registrados por 30 dias.
+- **App Check** ligado no banco: só o próprio app consegue ler e gravar.
 - **Backup automático diário no Google Drive**, por um script do Google Apps Script: veja [scripts/apps-script/README.md](scripts/apps-script/README.md).
 - **Aceite de privacidade** guardado com data em cada usuário; o administrador vê quem aceitou em Usuários e em Links de acesso.
 - **Internet fraca:** o que já foi aberto continua aparecendo sem internet (cache do Firebase no aparelho), o app abre mesmo offline e o voto feito sem internet é enviado quando a conexão volta. Uma faixa avisa quando a internet cai.
@@ -69,7 +75,7 @@ Não existe mais o perfil "Ancião": anciãos recebem o perfil **Administrador**
 | Documento | Para quê |
 |---|---|
 | [docs/GUIA_ORGANIZADORES.md](docs/GUIA_ORGANIZADORES.md) | Passo a passo da semana: criar a enquete, acompanhar os votos, gerar, ajustar e publicar a escala |
-| [docs/COMO_ENTRAR.md](docs/COMO_ENTRAR.md) | Como cada pessoa entra (link pessoal ou e-mail e senha) e como o administrador cuida dos acessos |
+| [docs/COMO_ENTRAR.md](docs/COMO_ENTRAR.md) | Como cada pessoa entra (link ou código pessoal) e como o administrador cuida dos acessos |
 | [docs/APP_INSTALAVEL.md](docs/APP_INSTALAVEL.md) | Instalar no celular, login no iPhone, atualizações |
 | [docs/NOTIFICACOES.md](docs/NOTIFICACOES.md) | Avisos no celular: o que chega, como ativar e a configuração (chave e script do Google) |
 | [docs/APP_ANDROID.md](docs/APP_ANDROID.md) | Gerar o app Android (.apk) no PWABuilder e mandar pelo WhatsApp |
@@ -126,6 +132,7 @@ public/                    site (pasta publicada no Firebase Hosting)
 firestore.rules            regras de segurança do banco
 tests/                     testes do código (`npm test`)
 tests-regras/              testes das regras do Firestore no emulador (`npm run test:regras`)
+tests-e2e/                 robô que usa o app nos emuladores: votar, escala, troca, backup (`npm run test:e2e`)
 scripts/verificar-publicacao.mjs   confere a pasta public antes de publicar
 scripts/apps-script/       backup automático no Google Drive
 .github/workflows/         testes a cada envio e publicação automática do master
@@ -145,6 +152,7 @@ Com o `firebase-config.js` preenchido, o app local usa os **dados reais**. Para 
 |---|---|
 | `npm test` | Roda os testes do código (gerador, equilíbrio, controle de versão, Minha escala, busca, pontos, relatórios, auditoria, trocas, importação, retenção). Precisa só do Node 18+ |
 | `npm run test:regras` | Testa as regras do Firestore no emulador (precisa de Java e `npm install`) |
+| `npm run test:e2e` | Testes de ponta a ponta: o robô (Playwright) usa o app nos emuladores (precisa de Java, `npm install` e `npx playwright install chromium`) |
 | `npm run serve` | Abre o site em http://localhost:8080 |
 | `npm install` e `npm run css` | Refazem o `tailwind.css` depois de usar classes novas do Tailwind |
 | `npm run verificar` | Confere a pasta `public` antes de publicar |

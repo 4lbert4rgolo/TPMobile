@@ -1,6 +1,6 @@
 # TPMobile — melhorias recomendadas e prioridades
 
-Atualizado em 18/11/2026, com a v2.9 publicada. Critério: o que protege os dados e a escala vem antes do que só deixa o app mais agradável.
+Atualizado em 04/12/2026, com a v3.30 publicada. Critério: o que protege os dados e a escala vem antes do que só deixa o app mais agradável.
 
 ## Já feito
 
@@ -63,8 +63,8 @@ As datas estão na agenda do Google (antecipadas em 03/12/2026 para o fim de sem
 | 1 | ~~sex 04/12, 20h45~~ | ~~**Atualizar o Firebase do navegador**~~ **Feito na v3.27 (04/12/2026).** | Trocar `FIREBASE_VERSAO` em `data.js` de 10.14.1 para a 12 (a mesma dos testes). Testar login por link, e-mail, votar, notificações e App Check. Revisar os 4 pedidos do Dependabot. | A versão 10 está velha; testes e app usando versões diferentes escondem problemas. |
 | 3 | ~~sáb 05/12, 14h~~ | ~~**Registro de erros**~~ **Feito na v3.29 (04/12/2026).** | Gravar numa coleção `erros` (com regra de tamanho) os erros que acontecem nos celulares; tela "Erros recentes" para o administrador; o script apaga os de mais de 30 dias. | Saber dos problemas sem depender de alguém reclamar no grupo. |
 | 4 | ~~sáb 05/12, 16h~~ | ~~**Apps Script pelo GitHub** (clasp)~~ **Feito na v3.29 (04/12/2026)**; falta ligar (segredo e variável). | Publicar `scripts/apps-script` com o `clasp` numa ação do GitHub, a cada merge que mexer nessa pasta. | Hoje o script é copiado à mão; fácil esquecer e ficar diferente do repositório. |
-| 5 | dom 06/12, 14h | **Testes de ponta a ponta** (Playwright) | Um "robô" abre o app no emulador e faz: entrar pelo link, votar, gerar e publicar a escala, pedir troca. Roda no GitHub junto com os outros testes. | Pega bugs de tela e de fluxo que os testes atuais não alcançam. |
-| 6 | dom 06/12, 16h | **Backup completo e site de prévia** | Backup do app incluindo pedidos de troca e novidades, com as buscas em paralelo. Site de prévia para cada branch; antes, liberar o domínio de prévia no reCAPTCHA do App Check e no login. | Backup mais confiável; testar no celular antes do merge, sem mexer no site oficial. |
+| 5 | ~~dom 06/12, 14h~~ | ~~**Testes de ponta a ponta** (Playwright)~~ **Feito na v3.31 (06/12/2026).** | Um "robô" abre o app no emulador e faz: entrar pelo link, votar, gerar e publicar a escala, pedir troca. Roda no GitHub junto com os outros testes. | Pega bugs de tela e de fluxo que os testes atuais não alcançam. |
+| 6 | ~~dom 06/12, 16h~~ | ~~**Backup completo e site de prévia**~~ **Feito na v3.31 (06/12/2026)**; falta ligar a prévia (domínio no reCAPTCHA e no login, variável `PREVIA_LIGADA`). | Backup do app incluindo pedidos de troca e novidades, com as buscas em paralelo. Site de prévia para cada branch; antes, liberar o domínio de prévia no reCAPTCHA do App Check e no login. | Backup mais confiável; testar no celular antes do merge, sem mexer no site oficial. |
 | — | ~~seg 07/12~~ | ~~**Código pessoal e nova tela de entrada**~~ | **Feito na v3.25 (03/12/2026).** Só o administrador principal usa e-mail e senha; os demais, link ou código. | |
 
 Se uma etapa atrasar, as próximas andam uma semana; a ordem importa mais que as datas.

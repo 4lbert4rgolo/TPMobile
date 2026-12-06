@@ -49,7 +49,16 @@ export function configurado(cfg) {
  */
 export const ehEnderecoDeTeste = (host) => host === 'localhost' || host === '127.0.0.1' || host.endsWith('.test');
 
+/**
+ * Testes de ponta a ponta (tests-e2e): o robô define `self.__TP_EMULADOR__ = { host, projectId }` antes do app
+ * abrir, e o app passa a falar com os emuladores do Firebase (login na porta 9099, banco na 8080), sem App Check.
+ * Só vale em endereço de teste (localhost): no site oficial isso é ignorado.
+ */
+export const emuladorDoTeste = () => (ehEnderecoDeTeste(location.hostname) && self.__TP_EMULADOR__) || null;
+
 export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
+  const emulador = emuladorDoTeste();
+  if (emulador) { cfg = { ...cfg, projectId: emulador.projectId || cfg.projectId }; chaveAppCheck = ''; }
   const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSAO}/`;
   // Baixa os módulos ao mesmo tempo (o do App Check também, se houver chave), em vez de um depois do outro.
   const [{ initializeApp }, A, F, C] = await Promise.all([
@@ -73,16 +82,21 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
     }
   }
   const auth = A.getAuth(app);
+  if (emulador) A.connectAuthEmulator(auth, `http://${emulador.host}:9099`, { disableWarnings: true });
   // Cache no aparelho: o que já foi aberto continua aparecendo com internet fraca ou sem internet,
   // e o que for gravado sem internet é enviado quando a conexão voltar. Se o navegador não deixar
   // (ex.: janela anônima), segue sem cache.
   let db;
   try {
-    db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+    // No emulador, sem cache no aparelho: cada teste começa do zero.
+    db = emulador
+      ? F.initializeFirestore(app, {})
+      : F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
   } catch (e) {
     console.warn('Sem cache no aparelho:', e);
     db = F.getFirestore(app);
   }
+  if (emulador) F.connectFirestoreEmulator(db, emulador.host, 8080);
 
   const col = (...caminho) => F.collection(db, ...caminho);
   const ref = (...caminho) => F.doc(db, ...caminho);

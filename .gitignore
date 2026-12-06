@@ -89,3 +89,4 @@ skills-lock.json
 # ---------------------------------------------------------------------------
 .clasprc.json
 .clasp.json
+tests-e2e/telas/

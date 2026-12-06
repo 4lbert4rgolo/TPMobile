@@ -38,15 +38,16 @@ Se preferir, pelo terminal: `npm run deploy`. Detalhes em [PUBLICAR.md](PUBLICAR
 
 ## 6. Criar o primeiro administrador
 O primeiro administrador precisa ser definido à mão, uma única vez:
-1. Abra o site, clique em **Criar conta** e cadastre-se.
-2. No console: **Firestore Database > Dados > coleção `usuarios`** > abra o documento com o seu e-mail.
-3. Edite o campo **papel** e troque `pendente` por `admin` (texto, minúsculas). Salve.
-4. Saia do app e entre de novo. A seção **Usuários** aparece no ☰ Menu.
+1. No console: **Authentication > Usuários > Adicionar usuário**, com o seu e-mail e uma senha. (O app não tem mais "Criar conta" desde a v3.25.)
+2. Abra o site, toque em **Entrar com e-mail e senha** e entre. Aparece "Conta aguardando aprovação": é normal.
+3. No console: **Firestore Database > Dados > coleção `usuarios`** > abra o documento com o seu e-mail.
+4. Edite o campo **papel** e troque `pendente` por `admin` (texto, minúsculas). Salve.
+5. No app, toque em **Já fui aprovado: atualizar** (ou saia e entre de novo). A seção **Usuários** aparece no ☰ Menu.
 
 ## 7. Colocar todo mundo para dentro
 1. Cadastre os nomes em Menu > **Publicadores** (nome, gênero, par fixo, "precisa de trio", onde vota e, se quiser, telefone).
-2. **Jeito mais fácil (recomendado para quem tem dificuldade com tecnologia):** em Menu > **Links de acesso**, gere um link pessoal para cada publicador e envie pelo WhatsApp. A pessoa só toca no link.
-3. **Alternativa:** peça ao irmão que abra o site e **crie a conta** dele com e-mail e senha. Depois, em Menu > **Usuários**, escolha o perfil e **ligue o acesso ao nome** na lista de publicadores:
+2. Em Menu > **Links de acesso**, escolha o perfil de cada um, gere o **link e o código pessoal** e envie pelo WhatsApp. A pessoa toca no link ou digita o código. Detalhes em [COMO_ENTRAR.md](COMO_ENTRAR.md).
+3. Os perfis:
    - **Votante**: só vota e vê a escala publicada.
    - **Servo Ministerial**: cria e ajusta enquetes, publicadores e escalas. Anciãos recebem o perfil **Administrador**.
    - **Administrador**: tudo isso, mais aprovar pessoas, definir perfis, links de acesso e backup.

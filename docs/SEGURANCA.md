@@ -7,7 +7,7 @@ Resumo de como o app se protege e o que fazer para ativar o App Check.
 | Camada | O que faz | Onde está |
 |---|---|---|
 | Regras do Firestore | Quem lê e grava cada coisa (o que vale de verdade, no servidor). Votante só vê e grava o que é dele; servo e administrador organizam; só o administrador muda perfis. Campos e tamanhos dos textos conferidos. | `firestore.rules` (testes em `tests-regras/`) |
-| Login | E-mail e senha (fica "Aguardando aprovação") ou link pessoal com código de 128 bits que não dá para adivinhar. | `sessao.js`, `links.js` |
+| Login | Link pessoal (128 bits, impossível de adivinhar) ou código pessoal de 8 caracteres que leva ao mesmo acesso; as regras deixam ler um código conhecido, mas não listar os códigos. Só o administrador principal usa e-mail e senha; não existe "Criar conta". | `sessao.js`, `links.js`, `codigo.js` |
 | App Check | Só o app TPMobile de verdade consegue falar com o banco (bloqueia programas feitos para mexer por fora). | `data.js`, chave em `firebase-config.js` |
 | Política de conteúdo (CSP) | O navegador só roda scripts do próprio site e do Firebase/reCAPTCHA; nada de scripts escritos dentro da página. É uma segunda barreira se algum texto malicioso escapar. | `firebase.json` (cabeçalhos) |
 | Bibliotecas no próprio site | As bibliotecas de Excel vêm de `public/vendor` (copiadas do npm), e não de sites de terceiros. A leitura de planilhas usa a SheetJS 0.20.3, sem as falhas da 0.18.5. | `scripts/copiar-bibliotecas.mjs` |

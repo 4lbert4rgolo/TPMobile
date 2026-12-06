@@ -1,0 +1,58 @@
+# Site de prévia (v3.31, etapa 6 do plano).
+#
+# Publica o branch num endereço separado do Firebase Hosting (canal "previa"), para testar no celular
+# ANTES do merge, sem mexer no site oficial. O endereço fica sempre o mesmo:
+#   https://tpmobile-81727--previa-XXXXXXXX.web.app   (aparece no fim do log desta ação)
+# Cada envio troca o que está na prévia (fica o último branch enviado). O canal expira 30 dias depois do último envio.
+#
+# ATENÇÃO: a prévia usa o MESMO banco do site oficial. O que for feito lá (votos, escala, trocas) é de verdade.
+#
+# Só roda depois de ligado (veja docs/PUBLICAR.md, "Site de prévia"):
+#   1. liberar o endereço da prévia no reCAPTCHA do App Check (senão a prévia não consegue ler o banco);
+#   2. criar a variável do repositório PREVIA_LIGADA = true.
+# Também dá para rodar à mão: Actions > Site de prévia > Run workflow.
+name: Site de prévia
+
+on:
+  push:
+    branches-ignore:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: site-previa
+  cancel-in-progress: true
+
+jobs:
+  previa:
+    name: Publicar a prévia
+    if: vars.PREVIA_LIGADA == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bibliotecas
+        run: npm install --omit=dev --no-audit --no-fund
+      - name: Versão do service worker
+        run: sed -i "s/^const VERSAO = .*/const VERSAO = 'tpmobile-previa-${GITHUB_SHA::7}';/" public/sw.js
+      - name: Conferir a pasta public
+        run: npm run verificar
+      - name: Publicar no canal de prévia
+        id: previa
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: '${{ secrets.GITHUB_TOKEN }}'
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_TPMOBILE_81727 }}'
+          projectId: tpmobile-81727
+          channelId: previa
+          expires: 30d
+      - name: Endereço da prévia
+        run: |
+          echo "Prévia publicada: ${{ steps.previa.outputs.details_url }}"
+          echo "### Site de prévia: ${{ steps.previa.outputs.details_url }}" >> "$GITHUB_STEP_SUMMARY"
