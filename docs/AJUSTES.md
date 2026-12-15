@@ -576,3 +576,21 @@ Etapas 5 e 6 do plano (`docs/MELHORIAS.md`).
 - O app só fala com os emuladores quando o robô pede e o endereço é `localhost` (`emuladorDoTeste` em `data.js`); no site oficial nada muda. O `firebase.json` ganhou o emulador de login (porta 9099).
 - **Backup completo:** o "Baixar backup" agora inclui os **pedidos de troca** de cada enquete e o **mural de novidades** (texto, PDF e se tem foto; as fotos ficam de fora por serem grandes), e faz as buscas **em paralelo** (antes era um pedido de cada vez). O restaurar já sabia ler os pedidos de troca.
 - **Site de prévia** (`.github/workflows/previa.yml`): publica o branch no canal `previa` do Firebase Hosting, num endereço fixo, para testar no celular antes do merge. **Desligado até você ligar:** precisa liberar o domínio da prévia no reCAPTCHA do App Check e no login do Firebase e criar a variável `PREVIA_LIGADA` (passo a passo em `docs/PUBLICAR.md`). A prévia usa o mesmo banco do site oficial.
+
+---
+## v3.32 — Publicadores duplicados (15/12/2026)
+
+**O problema.** Ao cadastrar um publicador, às vezes apareciam vários registros iguais. Três causas, todas reproduzidas no modo demonstração:
+1. O botão **Salvar** continuava ativo durante a gravação. Com internet lenta, cada toque a mais criava outro registro (4 toques = 4 registros).
+2. Se o cadastro era gravado mas o ajuste do **par fixo** falhava, a tela mostrava erro; ao salvar de novo, nascia um segundo registro.
+3. O botão **Cadastrar** da importação tinha o mesmo defeito do item 1.
+
+**O que mudou**
+- O botão trava e mostra "Salvando…" até terminar (`comBotaoTravado` em `nucleo.js`).
+- O número (id) do publicador nasce com o formulário. Salvar de novo grava por cima do mesmo registro.
+- Nome que já existe (sem diferenciar acento, maiúscula ou espaço): o app pergunta se é outra pessoa antes de cadastrar.
+- Sem internet, o app avisa na hora e mantém o formulário aberto, em vez de ficar esperando.
+
+Os registros duplicados que já existem **não** são apagados por esta versão.
+
+Código: `publicadores.js`, `nucleo.js`, `busca.js`, `css/app.css`, `sw.js`; testes em `tests/duplicados.test.mjs`. As regras do Firestore não mudaram.

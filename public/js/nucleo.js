@@ -98,6 +98,26 @@ export function erroAmigavel(e) {
   return 'Não foi possível concluir. Tente novamente.';
 }
 
+/** Número próprio para um registro novo. Guardado no formulário, faz o "tentar de novo" gravar por cima em vez de duplicar. */
+export const novoIdRegistro = () => crypto.randomUUID();
+
+/**
+ * Trava o botão enquanto a ação roda (v3.32). Um segundo toque antes do fim é ignorado.
+ * O "finally" roda dando certo ou errado, então o botão nunca fica travado depois que a ação termina.
+ */
+export async function comBotaoTravado(botao, textoDurante, acao) {
+  if (!botao || botao.disabled) return;
+  const textoAntes = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = textoDurante;
+  try {
+    await acao();
+  } finally {
+    botao.disabled = false;
+    botao.textContent = textoAntes;
+  }
+}
+
 /** v3.29: o registro de erros (erros.js) se liga aqui, para saber das ações que falharam. */
 export const ganchoErro = { fn: null };
 
