@@ -6,6 +6,10 @@
 export const normalizarBusca = (t) =>
   String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
+/** Acha outra pessoa com o mesmo nome (sem diferenciar acento, maiúscula ou espaço a mais). "id" é o próprio registro, que não conta. */
+export const comMesmoNome = (lista, nome, id) =>
+  lista.find((p) => p.id !== id && normalizarBusca(p.nome) === normalizarBusca(nome)) || null;
+
 /** Junta vários pedaços (nome, e-mail, ponto...) no texto que vai em data-busca. */
 export const textoBusca = (...partes) => normalizarBusca(partes.filter(Boolean).join(' '));
 

@@ -1,8 +1,8 @@
-import { $, abrirModal, carregarExcel, esc, estado, fecharModal, pubPorId, tentar, toast } from './nucleo.js';
+import { $, abrirModal, carregarExcel, comBotaoTravado, esc, estado, fecharModal, novoIdRegistro, pubPorId, tentar, toast } from './nucleo.js';
 import { registrar } from './telaAuditoria.js';
 import { renderAba } from './shell.js';
 import { numeroWhats } from './votos.js';
-import { campoBusca, textoBusca } from './busca.js';
+import { campoBusca, comMesmoNome, normalizarBusca, textoBusca } from './busca.js';
 import { lerTexto, interpretarLinhas, linhasDoModelo, COLUNAS } from './importar.js';
 import { ESTILOS } from './relatorios.js';
 
@@ -55,7 +55,7 @@ export function formularioPublicador(id) {
   const outros = estado.pubs.filter((x) => x.id !== id && x.ativo !== false).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
   abrirModal(`
     <h2 class="font-bold mb-3">${p ? 'Editar publicador' : 'Novo publicador'}</h2>
-    <form id="form-publicador" class="space-y-3" data-id="${esc(id || '')}">
+    <form id="form-publicador" class="space-y-3" data-id="${esc(id || '')}" data-novo-id="${id ? '' : novoIdRegistro()}">
       <div><label class="text-sm font-medium" for="pb-nome">Nome</label>
         <input id="pb-nome" class="w-full border rounded-lg p-2" value="${esc(p?.nome || '')}" required></div>
       <div><label class="text-sm font-medium" for="pb-genero">Gênero</label>
@@ -83,9 +83,21 @@ export function formularioPublicador(id) {
     </form>`);
 }
 
-export async function salvarPublicadorForm(form) {
+/** Sem internet o Firebase fica esperando e o envio sairia depois, sem ninguém ver: melhor avisar na hora. */
+function semInternet() {
+  if (navigator.onLine || estado.backend.modo !== 'firebase') return false;
+  toast('Sem internet agora. Tente de novo quando a internet voltar.', 'erro');
+  return true;
+}
+
+export const salvarPublicadorForm = (form) =>
+  comBotaoTravado(form.querySelector('button[type=submit]'), 'Salvando…', () => gravarPublicador(form));
+
+async function gravarPublicador(form) {
   const antigoId = form.dataset.id || null;
   const antigo = antigoId ? pubPorId(antigoId) : null;
+  // O número do cadastro novo nasce com o formulário: salvar de novo depois de um erro não cria outra pessoa.
+  const idFinal = antigoId || form.dataset.novoId;
   const nome = $('#pb-nome').value.trim();
   if (!nome) return toast('Informe o nome.', 'erro');
   const onde = document.querySelector('input[name=pb-onde]:checked')?.value;
@@ -103,9 +115,19 @@ export async function salvarPublicadorForm(form) {
     ativo: $('#pb-ativo').checked,
   };
 
+  if (semInternet()) return;
+
+  // Nome repetido: confere na lista atual do banco (outro organizador pode ter acabado de cadastrar).
+  if (!antigo || normalizarBusca(antigo.nome) !== normalizarBusca(nome)) {
+    const atuais = await tentar(() => estado.backend.listarPublicadores());
+    if (!atuais) return;
+    const igual = comMesmoNome(atuais, nome, idFinal);
+    if (igual && !confirm(`Já existe ${igual.nome} na lista${igual.ativo === false ? ' (inativo)' : ''}. É outra pessoa com o mesmo nome? Toque em OK para cadastrar mesmo assim.`)) return;
+  }
+
   const ok = await tentar(async () => {
     const b = estado.backend;
-    const id = await b.salvarPublicador({ ...(antigo || {}), ...dados, id: antigoId || undefined });
+    const id = await b.salvarPublicador({ ...(antigo || {}), ...dados, id: idFinal });
 
     // O par fixo vale nos dois sentidos: ajusta quem estava ligado antes e quem está ligado agora.
     if (antigo?.conjuge && antigo.conjuge !== dados.conjuge) {
@@ -125,7 +147,7 @@ export async function salvarPublicadorForm(form) {
   if (ok) {
     const mudou = antigo ? Object.entries(dados).filter(([k, v]) => JSON.stringify(antigo[k] ?? (k === 'pontosVoto' ? [] : '')) !== JSON.stringify(v)).map(([k]) => CAMPOS_PUB[k] || k) : [];
     registrar({ area: 'publicadores', acao: antigo ? 'Editou o publicador' : 'Cadastrou o publicador', alvo: nome, detalhe: antigo ? (mudou.length ? `mudou: ${mudou.join(', ')}` : 'sem mudança') : '' });
-    fecharModal();
+    if (form.isConnected) fecharModal(); // se a pessoa já fechou e abriu outra janela, não fecha a nova
     estado.pubs = await estado.backend.listarPublicadores();
     renderAba();
   }
@@ -199,6 +221,7 @@ export async function arquivoDeImportacao(input) {
 
 export function previaImportacao() {
   const res = interpretarLinhas(lerTexto($('#imp-texto').value), { existentes: estado.pubs, pontos: estado.config.pontos || [] });
+  res.novos = res.novos.map((p) => ({ ...p, id: novoIdRegistro() })); // repetir a importação depois de um erro não duplica
   estado.importacao = res;
   const lista = (titulo, itens, cor) => (itens.length ? `<div class="mb-3"><h3 class="font-semibold text-sm ${cor}">${titulo} (${itens.length})</h3>
     <ul class="text-sm list-disc pl-5">${itens.map((x) => `<li>${x.linha ? `Linha ${x.linha}: ` : ''}${esc(x.nome || '(sem nome)')}${x.msg ? ` — ${esc(x.msg)}` : ''}</li>`).join('')}</ul></div>` : '');
@@ -212,9 +235,11 @@ export function previaImportacao() {
     ${res.novos.length ? `<button class="bg-blue-600 text-white rounded-lg px-5 py-2 font-semibold" data-acao="confirmar-importacao">Cadastrar ${res.novos.length} publicador(es)</button>` : ''}`;
 }
 
-export async function confirmarImportacao() {
+export const confirmarImportacao = (botao) => comBotaoTravado(botao, 'Cadastrando…', importarNovos);
+
+async function importarNovos() {
   const novos = estado.importacao?.novos || [];
-  if (!novos.length) return;
+  if (!novos.length || semInternet()) return;
   let feitos = 0;
   const ok = await tentar(async () => {
     for (const p of novos) { await estado.backend.salvarPublicador(p); feitos += 1; }
