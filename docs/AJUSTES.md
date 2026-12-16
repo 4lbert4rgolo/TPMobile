@@ -594,3 +594,16 @@ Etapas 5 e 6 do plano (`docs/MELHORIAS.md`).
 Os registros duplicados que já existem **não** são apagados por esta versão.
 
 Código: `publicadores.js`, `nucleo.js`, `busca.js`, `css/app.css`, `sw.js`; testes em `tests/duplicados.test.mjs`. As regras do Firestore não mudaram.
+
+---
+## v3.33 — Excluir publicador cancela o link de acesso (15/12/2026)
+
+**O problema.** Excluir um publicador não apagava o link pessoal dele. O link continuava funcionando, sem aparecer em Links de acesso, e quem já tinha entrado seguia com acesso.
+
+**O que mudou**
+- Quando o **administrador** exclui um publicador, o link, o código e os aparelhos da pessoa são cortados junto. A pergunta de confirmação avisa.
+- O **Servo Ministerial** continua podendo excluir, mas as regras do banco não deixam ele mexer em links. Nesse caso o app avisa, e o administrador vê em **Links de acesso** os links de cadastros excluídos, com o botão **Cancelar esses links**.
+- Quem entrou por link não consegue excluir o próprio cadastro (perderia o acesso).
+- Contas de e-mail e senha não são apagadas.
+
+Código: `publicadores.js`, `links.js`, `acessos.js`, `nucleo.js`, `app.js`, `sw.js`; testes em `tests/acessos.test.mjs`. As regras do Firestore não mudaram.

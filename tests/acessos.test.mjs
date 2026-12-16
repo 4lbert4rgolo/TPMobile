@@ -94,3 +94,15 @@ test('linksDeAdministrador (v3.24): só links ativos de Administrador (inclui o 
   assert.deepEqual(linksDeAdministrador(convites).map((c) => c.id), ['b', 'a']);
   assert.deepEqual(linksDeAdministrador(), []);
 });
+
+test('v3.33: links do publicador excluído e links que sobraram', async () => {
+  const { linksDoPublicador, linksSemPublicador } = await import('../public/js/acessos.js');
+  const convites = [
+    { id: 'a', publicadorId: 'p1' }, { id: 'b', publicadorId: 'p1', ativo: false },
+    { id: 'c', publicadorId: 'p2' }, { id: 'd', publicadorId: 'excluido' }, { id: 'e', publicadorId: 'excluido', ativo: false },
+  ];
+  assert.deepEqual(linksDoPublicador(convites, 'p1').map((c) => c.id), ['a', 'b']);
+  assert.deepEqual(linksDoPublicador([{ id: 'x' }], undefined), []);
+  assert.deepEqual(linksSemPublicador(convites, [{ id: 'p1' }, { id: 'p2' }]).map((c) => c.id), ['d']);
+  assert.deepEqual(linksSemPublicador(convites, []), [], 'lista vazia: não trata todos como excluídos');
+});

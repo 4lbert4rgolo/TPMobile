@@ -118,6 +118,13 @@ export async function comBotaoTravado(botao, textoDurante, acao) {
   }
 }
 
+/** Sem internet o Firebase fica esperando e o envio sairia depois, sem ninguém ver: melhor avisar na hora. */
+export function semInternet() {
+  if (navigator.onLine || estado.backend.modo !== 'firebase') return false;
+  toast('Sem internet agora. Tente de novo quando a internet voltar.', 'erro');
+  return true;
+}
+
 /** v3.29: o registro de erros (erros.js) se liga aqui, para saber das ações que falharam. */
 export const ganchoErro = { fn: null };
 

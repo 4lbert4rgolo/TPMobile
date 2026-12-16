@@ -26,6 +26,20 @@ export function linksDeAdministrador(convites = []) {
     .sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
 }
 
+/** Todos os links de um publicador, até os desativados (excluir a pessoa precisa apagar todos). */
+export const linksDoPublicador = (convites = [], publicadorId) =>
+  convites.filter((cv) => publicadorId && cv.publicadorId === publicadorId);
+
+/**
+ * Links ativos de cadastros que já foram excluídos (v3.33): ainda dão acesso, mas não aparecem na lista de links.
+ * Com a lista de publicadores vazia devolve nada: é mais provável que ela não tenha carregado.
+ */
+export function linksSemPublicador(convites = [], publicadores = []) {
+  if (!publicadores.length) return [];
+  const ids = new Set(publicadores.map((p) => p.id));
+  return convites.filter((cv) => cv.ativo !== false && !ids.has(cv.publicadorId));
+}
+
 /**
  * Agrupa os usuários: cada link pessoal vira UMA linha, não importa em quantos aparelhos foi aberto.
  * Contas de e-mail continuam uma linha cada.

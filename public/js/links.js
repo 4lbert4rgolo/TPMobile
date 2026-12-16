@@ -1,9 +1,9 @@
-import { $, abrirModal, ehAdmin, esc, estado, pubPorId, tentar, toast } from './nucleo.js';
+import { $, abrirModal, comBotaoTravado, ehAdmin, esc, estado, pubPorId, semInternet, tentar, toast } from './nucleo.js';
 import { registrar } from './telaAuditoria.js';
 import { renderAba } from './shell.js';
 import { recarregarUsuarios, dataHora } from './usuarios.js';
 import { PAPEIS } from './data.js';
-import { PAPEIS_LINK, papelDoConvite, contasDeEmailDo, linksDeAdministrador } from './acessos.js';
+import { PAPEIS_LINK, papelDoConvite, contasDeEmailDo, linksDeAdministrador, linksSemPublicador } from './acessos.js';
 import { urlWhats } from './votos.js';
 import { campoBusca, textoBusca } from './busca.js';
 import { formatarCodigo, mensagemDoAcesso } from './codigo.js';
@@ -17,7 +17,8 @@ let criandoCodigos = false;
 
 export async function renderLinks() {
   const c = $('#conteudo');
-  const [convites] = await Promise.all([estado.backend.listarConvites(), recarregarUsuarios()]);
+  const [convites, pubs] = await Promise.all([estado.backend.listarConvites(), estado.backend.listarPublicadores(), recarregarUsuarios()]);
+  estado.pubs = pubs; // relê sempre: outro organizador pode ter cadastrado ou excluído alguém
   estado.convites = convites.filter((cv) => cv.ativo !== false);
   // v3.25: links de antes da v3.25 ainda não têm código. Na primeira vez que o administrador abre esta tela,
   // o app cria os códigos que faltam (uma vez só; quem já entrou pelo link não precisa fazer nada).
@@ -39,6 +40,13 @@ export async function renderLinks() {
       toast(`${feitos} código(s) pessoal(is) criado(s).`);
     }
   }
+  // v3.33: links de cadastros excluídos continuam dando acesso, mas não têm linha na tabela.
+  const soltos = linksSemPublicador(estado.convites, estado.pubs);
+  const avisoSoltos = soltos.length ? `
+    <div class="bg-amber-50 text-amber-900 text-sm rounded-lg p-3 mb-4" role="alert">
+      <strong>${soltos.length} link(s) de cadastros excluídos ainda funcionam:</strong> ${esc(nomesDosLinks(soltos))}.
+      <button class="underline font-semibold ml-1" data-acao="revogar-links-soltos">Cancelar esses links</button>
+    </div>` : '';
   const porPub = new Map(estado.convites.map((cv) => [cv.publicadorId, cv]));
   const aparelhos = (token) => estado.usuarios.filter((u) => u.conviteId === token && u.papel !== 'removido').length;
   // Data do primeiro aceite do aviso de privacidade feito por este link (em qualquer aparelho).
@@ -66,6 +74,7 @@ export async function renderLinks() {
       Se for parar em mãos erradas, toque em <strong>Revogar</strong> (link e código param de funcionar e os aparelhos que os usavam saem) ou em <strong>Gerar novo</strong>.
     </div>
     ${avisoAdmins}
+    ${avisoSoltos}
     ${campoBusca('Buscar publicador')}
     <div class="mb-3"><button class="bg-blue-600 text-white rounded-lg px-4 py-2 font-semibold ${semLink ? '' : 'opacity-50'}" data-acao="gerar-todos-links" ${semLink ? '' : 'disabled'}>Gerar links para quem ainda não tem (${semLink})</button></div>
     <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
@@ -202,6 +211,30 @@ export async function revogarLink(token) {
     renderAba();
   }
 }
+
+/** "Ana, Beto (3 links)": cada nome uma vez só. */
+function nomesDosLinks(links) {
+  const total = new Map();
+  for (const cv of links) total.set(cv.nome || 'sem nome', (total.get(cv.nome || 'sem nome') || 0) + 1);
+  return [...total].map(([nome, n]) => (n > 1 ? `${nome} (${n} links)` : nome)).join(', ');
+}
+
+/** v3.33: cancela os links que sobraram de cadastros já excluídos. */
+export const revogarLinksSoltos = (botao) => comBotaoTravado(botao, 'Cancelando…', async () => {
+  if (semInternet()) return;
+  // Relê tudo do banco na hora de apagar, para não usar uma lista antiga.
+  const dados = await tentar(() => Promise.all([estado.backend.listarConvites(), estado.backend.listarPublicadores()]));
+  if (!dados) return;
+  const soltos = linksSemPublicador(...dados).filter((cv) => cv.id !== estado.perfil.conviteId);
+  if (!soltos.length) return renderAba();
+  if (!confirm(`Cancelar ${soltos.length} link(s) de cadastros excluídos: ${nomesDosLinks(soltos)}? Os aparelhos que os usavam saem do app.`)) return;
+  let feitos = 0;
+  await tentar(async () => {
+    for (const cv of soltos) { await estado.backend.revogarConvite(cv.id); feitos += 1; }
+  }, 'Links cancelados.');
+  if (feitos) registrar({ area: 'links', acao: 'Cancelou links de cadastros excluídos', alvo: `${feitos} link(s)`, detalhe: nomesDosLinks(soltos.slice(0, feitos)) });
+  renderAba();
+});
 
 /* ------------------------------------------------------------ meu código (qualquer pessoa que entrou por link) */
 
