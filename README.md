@@ -3,7 +3,7 @@
 App web da congregação Parque das Palmeiras para montar a escala dos carrinhos do testemunho público. Os publicadores votam nos horários em que podem, e o app monta a escala sozinho, respeitando as regras da congregação. Depois, os organizadores ajustam a escala e a publicam para todos.
 
 - **Endereço:** https://tpmobile-81727.web.app
-- **Versão atual:** v3.32 (15/12/2026: correção dos publicadores duplicados). O que mudou em cada versão está em [docs/AJUSTES.md](docs/AJUSTES.md); a segurança, em [docs/SEGURANCA.md](docs/SEGURANCA.md).
+- **Versão atual:** v3.33 (15/12/2026: excluir publicador cancela o link de acesso). O que mudou em cada versão está em [docs/AJUSTES.md](docs/AJUSTES.md); a segurança, em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 - **Tecnologia:** HTML, JavaScript (módulos, sem framework) e Tailwind CSS no navegador; Firebase (Authentication, Firestore e Hosting) como servidor.
 
 ## Perfis

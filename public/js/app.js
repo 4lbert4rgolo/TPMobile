@@ -6,7 +6,7 @@ import { pedirTroca, cancelarTroca } from './telaMinha.js';
 import { abrirImportacao, previaImportacao, confirmarImportacao, baixarModeloImportacao, arquivoDeImportacao } from './publicadores.js';
 import { filtrarAuditoria, abrirHistoricoEscala } from './telaAuditoria.js';
 import { instalarApp } from './instalar.js';
-import { copiarCodigo, copiarLink, criarLinkPara, mostrarMeuCodigo, enviarLinkWhats, gerarTodosLinks, mudarPerfilDoLink, revogarLink } from './links.js';
+import { copiarCodigo, copiarLink, criarLinkPara, mostrarMeuCodigo, enviarLinkWhats, gerarTodosLinks, mudarPerfilDoLink, revogarLink, revogarLinksSoltos } from './links.js';
 import { $, SEM_ACESSO, erroAmigavel, estado, fecharModal, fonteGrande, gravarPref, proximoTema, pubPorId, rotuloFonte, rotuloTema, temaAtual, tentar, toast } from './nucleo.js';
 import { excluirPublicador, formularioPublicador, salvarPublicadorForm } from './publicadores.js';
 import { carregarBase, entrarComCodigo, iniciar, renderLogin } from './sessao.js';
@@ -196,6 +196,7 @@ const acoes = {
   'ver-video': (el) => abrirVideo(el.dataset.id),
   'videos-ajuda': () => { fecharMenu(); abrirVideosAjuda(estado.perfil?.papel); },
   'revogar-link': (el) => revogarLink(el.dataset.id),
+  'revogar-links-soltos': revogarLinksSoltos,
   'perfil-link': (el) => mudarPerfilDoLink(el.dataset.id, el.value),
   'testar-link': async (el) => { await estado.backend.resgatarConvite(el.dataset.id); estado.aba = null; },
 };

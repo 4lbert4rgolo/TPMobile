@@ -1,10 +1,11 @@
-import { $, abrirModal, carregarExcel, comBotaoTravado, esc, estado, fecharModal, novoIdRegistro, pubPorId, tentar, toast } from './nucleo.js';
+import { $, abrirModal, carregarExcel, comBotaoTravado, ehAdmin, esc, estado, fecharModal, novoIdRegistro, pubPorId, semInternet, tentar, toast } from './nucleo.js';
 import { registrar } from './telaAuditoria.js';
 import { renderAba } from './shell.js';
 import { numeroWhats } from './votos.js';
 import { campoBusca, comMesmoNome, normalizarBusca, textoBusca } from './busca.js';
 import { lerTexto, interpretarLinhas, linhasDoModelo, COLUNAS } from './importar.js';
 import { ESTILOS } from './relatorios.js';
+import { linksDoPublicador } from './acessos.js';
 
 /* ============================================================ publicadores */
 
@@ -83,13 +84,6 @@ export function formularioPublicador(id) {
     </form>`);
 }
 
-/** Sem internet o Firebase fica esperando e o envio sairia depois, sem ninguém ver: melhor avisar na hora. */
-function semInternet() {
-  if (navigator.onLine || estado.backend.modo !== 'firebase') return false;
-  toast('Sem internet agora. Tente de novo quando a internet voltar.', 'erro');
-  return true;
-}
-
 export const salvarPublicadorForm = (form) =>
   comBotaoTravado(form.querySelector('button[type=submit]'), 'Salvando…', () => gravarPublicador(form));
 
@@ -155,8 +149,26 @@ async function gravarPublicador(form) {
 
 export async function excluirPublicador(id) {
   const p = pubPorId(id);
-  if (!p || !confirm(`Excluir ${p.nome}? Os votos e as escalas já feitas continuam guardados, mas o nome sai da lista.`)) return;
+  if (!p || semInternet()) return;
+
+  // v3.33: excluir a pessoa corta também o link, o código e os aparelhos dela.
+  // As regras do banco só deixam o administrador mexer nos links; o servo exclui o cadastro e o administrador
+  // vê o link que sobrou em Links de acesso.
+  let links = [];
+  if (ehAdmin()) {
+    const convites = await tentar(() => estado.backend.listarConvites());
+    if (!convites) return; // sem saber dos links, não exclui (senão sobraria acesso sem ninguém perceber)
+    links = linksDoPublicador(convites, id);
+    if (links.some((cv) => cv.id === estado.perfil.conviteId)) return toast('Este é o seu próprio cadastro: excluir tiraria o seu acesso.', 'erro');
+  }
+  const avisoLink = ehAdmin()
+    ? (links.length ? ' O link de acesso e o código param de funcionar, e os aparelhos da pessoa saem do app.' : '')
+    : ' Se a pessoa tiver link de acesso, peça ao administrador para cancelar em Links de acesso.';
+  if (!confirm(`Excluir ${p.nome}? Os votos e as escalas já feitas continuam guardados, mas o nome sai da lista.${avisoLink}`)) return;
+
   const ok = await tentar(async () => {
+    // Primeiro os links: se algo falhar no meio, o cadastro continua na lista e dá para tentar de novo.
+    for (const cv of links) await estado.backend.revogarConvite(cv.id);
     if (p.conjuge) {
       const par = pubPorId(p.conjuge);
       if (par && par.conjuge === id) await estado.backend.salvarPublicador({ ...par, conjuge: '' });
@@ -164,7 +176,7 @@ export async function excluirPublicador(id) {
     await estado.backend.excluirPublicador(id);
   }, 'Publicador excluído.');
   if (ok) {
-    registrar({ area: 'publicadores', acao: 'Excluiu o publicador', alvo: p.nome });
+    registrar({ area: 'publicadores', acao: 'Excluiu o publicador', alvo: p.nome, detalhe: links.length ? `${links.length} link(s) de acesso cancelado(s)` : '' });
     estado.pubs = await estado.backend.listarPublicadores();
     renderAba();
   }
