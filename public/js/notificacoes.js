@@ -174,10 +174,20 @@ export function avisoSubstituto(troca, substituto) {
  *  'bloqueado'     → a pessoa negou a permissão (tem que liberar nas configurações do navegador);
  *  'ativo'         → permissão dada e token guardado; 'pode-ativar' → falta tocar em "Ativar".
  */
-export function suporte({ chave, win = globalThis, ios = false, instalado = false, tokenGuardado = null }) {
+/**
+ * O link foi aberto DENTRO de outro app (WhatsApp, Instagram, Facebook...)? Esses navegadores internos
+ * não recebem notificações: é preciso abrir no Chrome (Android) ou no Safari (iPhone).
+ * No Android, o navegador interno se identifica com "; wv)" no userAgent.
+ */
+export const navegadorDentroDeApp = (ua = '') =>
+  /WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Line\/|; wv\)/i.test(String(ua));
+
+export function suporte({ chave, win = globalThis, ios = false, instalado = false, tokenGuardado = null, ua = win.navigator?.userAgent || '' }) {
   if (!chave) return 'sem-config';
+  if (navegadorDentroDeApp(ua)) return 'navegador-interno';
   const temApi = Boolean(win.Notification && win.navigator?.serviceWorker && win.PushManager);
   if (ios && !instalado) return 'ios-instalar';
+  if (ios && !temApi) return 'ios-antigo';
   if (!temApi) return 'sem-suporte';
   if (win.Notification.permission === 'denied') return 'bloqueado';
   if (win.Notification.permission === 'granted' && tokenGuardado) return 'ativo';
@@ -194,13 +204,46 @@ const guardarToken = (t) => { try { t ? localStorage.setItem(CHAVE_TOKEN, t) : l
  * Pede a permissão, pega o token do FCM e guarda no Firestore.
  * Devolve 'ativo', 'negado' ou lança erro.
  */
+/**
+ * Espera a promessa, mas no máximo `ms` milissegundos. Se passar do tempo, dá erro com o `codigo`
+ * (assim o botão nunca fica "sem fazer nada": a pessoa vê uma mensagem e o erro fica registrado).
+ */
+export function comLimite(promessa, ms, codigo) {
+  let relogio;
+  const limite = new Promise((_, falha) => {
+    relogio = setTimeout(() => falha(Object.assign(new Error(`Demorou mais de ${Math.round(ms / 1000)}s`), { code: codigo })), ms);
+  });
+  return Promise.race([promessa, limite]).finally(() => clearTimeout(relogio));
+}
+
+/**
+ * O service worker é quem recebe os avisos. Se ele não foi instalado (internet caiu na primeira
+ * abertura, por exemplo), "serviceWorker.ready" ficaria esperando para sempre: registra de novo e espera.
+ */
+async function swPronto() {
+  if (!navigator.serviceWorker.controller) {
+    try { await navigator.serviceWorker.register('sw.js'); } catch (e) { console.warn('sw', e); }
+  }
+  return comLimite(navigator.serviceWorker.ready, 10000, 'avisos/sw-nao-ficou-pronto');
+}
+
 export async function ativar(backend, chave, uid) {
-  const permissao = await Notification.requestPermission();
+  // Pedido de permissão: em alguns Androids o Chrome mostra só um sininho discreto na barra de
+  // endereço em vez da pergunta; aí a promessa fica esperando a pessoa tocar nele.
+  const permissao = await comLimite(Notification.requestPermission(), 30000, 'avisos/sem-resposta-da-permissao');
   if (permissao !== 'granted') return 'negado';
-  const registro = await navigator.serviceWorker.ready;
-  const token = await backend.obterTokenPush(chave, registro);
+  const registro = await swPronto();
+  let token;
+  try {
+    token = await comLimite(backend.obterTokenPush(chave, registro), 20000, 'avisos/token-demorou');
+  } catch (e) {
+    // No iPhone, a primeira tentativa às vezes falha ("push service error") e a segunda dá certo.
+    if (e?.code === 'messaging/permission-blocked') throw e;
+    await new Promise((ok) => setTimeout(ok, 1500));
+    token = await comLimite(backend.obterTokenPush(chave, registro), 20000, 'avisos/token-demorou');
+  }
   if (!token) throw new Error('O aparelho não entregou o endereço de notificação.');
-  await backend.salvarDispositivo(token, uid);
+  await comLimite(backend.salvarDispositivo(token, uid), 15000, 'avisos/gravar-demorou');
   guardarToken(token);
   return 'ativo';
 }

@@ -99,3 +99,18 @@ test('troca autorizada: o par fica sabendo quem vai no lugar', () => {
   assert.match(mensagemParceiro({ nome: 'Bia Souza' }, troca, sub, 'seg 07/12'), /^Olá, Bia! Houve uma troca/);
   assert.match(mensagemQuemPediu(troca, sub, 'seg 07/12'), /Sua troca foi autorizada: Gil vai no seu lugar/);
 });
+
+test('suporte: navegador dentro do WhatsApp e iPhone antigo', () => {
+  const win = (permission) => ({ Notification: { permission }, navigator: { serviceWorker: {} }, PushManager: function () {} });
+  const wa = 'Mozilla/5.0 (Linux; Android 13; SM-A135M Build/TP1A; wv) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 WhatsApp/2.23';
+  assert.equal(suporte({ chave: 'k', win: win('default'), ua: wa }), 'navegador-interno');
+  assert.equal(suporte({ chave: 'k', win: win('default'), ua: 'Mozilla/5.0 (iPhone) Instagram 300.0' }), 'navegador-interno');
+  assert.equal(suporte({ chave: 'k', win: win('default'), ua: 'Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile Safari/537.36' }), 'pode-ativar');
+  assert.equal(suporte({ chave: 'k', win: { navigator: {} }, ios: true, instalado: true, ua: 'iPhone OS 15_7' }), 'ios-antigo');
+});
+
+test('comLimite: promessa que nunca termina vira erro com código (o botão não fica parado)', async () => {
+  const { comLimite } = await import('../public/js/notificacoes.js');
+  await assert.rejects(comLimite(new Promise(() => {}), 50, 'avisos/teste'), (e) => e.code === 'avisos/teste');
+  assert.equal(await comLimite(Promise.resolve('ok'), 50, 'x'), 'ok');
+});

@@ -5,7 +5,7 @@ import { $, esc, estado, tentar } from './nucleo.js';
 import { nomeDia, dataCurta, toISO } from './escala.js';
 import { registrar } from './telaAuditoria.js';
 
-const ORIGENS = { erro: 'Erro no app', promessa: 'Falha ao carregar', acao: 'Ação que falhou' };
+const ORIGENS = { erro: 'Erro no app', promessa: 'Falha ao carregar', acao: 'Ação que falhou', avisos: 'Avisos no celular' };
 
 /** "Chrome no Android", "Safari no iPhone"... (só para ajudar a reconhecer o aparelho). */
 export function resumoNavegador(ua = '') {

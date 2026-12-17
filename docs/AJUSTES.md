@@ -613,3 +613,14 @@ Código: `publicadores.js`, `links.js`, `acessos.js`, `nucleo.js`, `app.js`, `sw
 Os 4 registros de 15/12 (Elianne, Regina Santos e Tais, todos no Safari do iPhone, na tela Início) eram "Script error." sem nenhum detalhe. Esse texto aparece quando o erro acontece dentro de um script de **outro site** — no TPMobile, o reCAPTCHA que o App Check carrega do Google. Por segurança, o navegador esconde a mensagem verdadeira, então não há o que corrigir no app; nas três pessoas o erro apareceu logo antes do novo login pelo app instalado na tela de início (que no iPhone tem armazenamento separado do Safari), e duas já votaram normalmente.
 - O registro passa a **ignorar** "Script error." sem arquivo e sem pilha (`ehErroDeScriptExterno` em `erros.js`, testado).
 - Para os outros erros, guarda **arquivo, linha e coluna** quando o navegador não manda a pilha (comum no Safari), para facilitar achar o problema.
+
+## v3.35 — Ativar avisos: nunca mais "não acontece nada" (17/12/2026)
+
+Alguns irmãos tocavam em **Ativar** e nada acontecia. O botão esperava para sempre por uma de três coisas: a resposta à pergunta de permissão (em alguns Androids o Chrome mostra só um sininho discreto na barra de endereço), o service worker (se ele não se instalou na primeira abertura) ou o endereço do aparelho no Firebase.
+- O botão vira **"Ativando…"** na hora do toque e aparece "Se o celular perguntar, toque em Permitir".
+- Cada etapa tem **tempo limite** (permissão 30 s, service worker 10 s, endereço 20 s, gravação 15 s) e, se passar, uma mensagem diz o que fazer.
+- Se o service worker não estiver instalado, o app tenta instalar de novo antes de desistir. No iPhone, a busca do endereço é tentada uma segunda vez (a primeira às vezes falha).
+- Link aberto **dentro do WhatsApp** (ou Instagram/Facebook): a faixa e a tela de avisos explicam como abrir no Chrome ou no Safari, porque por dentro desses apps não há notificação. iPhone com iOS antigo (antes do 16.4) ganha uma mensagem própria.
+- Toda falha ao ativar fica em **Menu > Erros recentes** ("Avisos no celular"), com o aparelho e o navegador, para descobrir a causa.
+
+Código: `notificacoes.js` (`comLimite`, `navegadorDentroDeApp`), `telaNotificacoes.js`, `telaErros.js`; testes em `tests/notificacoes.test.mjs`.
