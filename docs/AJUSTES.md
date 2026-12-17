@@ -607,3 +607,9 @@ Código: `publicadores.js`, `nucleo.js`, `busca.js`, `css/app.css`, `sw.js`; tes
 - Contas de e-mail e senha não são apagadas.
 
 Código: `publicadores.js`, `links.js`, `acessos.js`, `nucleo.js`, `app.js`, `sw.js`; testes em `tests/acessos.test.mjs`. As regras do Firestore não mudaram.
+
+## v3.34 — Erros recentes sem "Script error." (17/12/2026)
+
+Os 4 registros de 15/12 (Elianne, Regina Santos e Tais, todos no Safari do iPhone, na tela Início) eram "Script error." sem nenhum detalhe. Esse texto aparece quando o erro acontece dentro de um script de **outro site** — no TPMobile, o reCAPTCHA que o App Check carrega do Google. Por segurança, o navegador esconde a mensagem verdadeira, então não há o que corrigir no app; nas três pessoas o erro apareceu logo antes do novo login pelo app instalado na tela de início (que no iPhone tem armazenamento separado do Safari), e duas já votaram normalmente.
+- O registro passa a **ignorar** "Script error." sem arquivo e sem pilha (`ehErroDeScriptExterno` em `erros.js`, testado).
+- Para os outros erros, guarda **arquivo, linha e coluna** quando o navegador não manda a pilha (comum no Safari), para facilitar achar o problema.

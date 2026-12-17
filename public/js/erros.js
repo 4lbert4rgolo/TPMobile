@@ -8,8 +8,10 @@
 //  - "erro":     erro de JavaScript que ninguém tratou (o app quebrou em algum ponto);
 //  - "promessa": operação assíncrona que falhou sem tratamento (ex.: leitura do banco);
 //  - "acao":     ação da pessoa que falhou e mostrou a mensagem vermelha (salvar, gerar escala...).
-// O que NÃO é registrado (seria só barulho): falta de internet, erros de extensões do navegador
-// e a mesma mensagem repetida na mesma sessão. No máximo LIMITE_POR_SESSAO registros por abertura do app.
+// O que NÃO é registrado (seria só barulho): falta de internet, erros de extensões do navegador,
+// "Script error." sem detalhes (erro dentro de um script de OUTRO site, como o reCAPTCHA do App Check:
+// o navegador esconde tudo de propósito, então não há o que corrigir no app) e a mesma mensagem
+// repetida na mesma sessão. No máximo LIMITE_POR_SESSAO registros por abertura do app.
 
 import { estado, ganchoErro } from './nucleo.js';
 
@@ -22,6 +24,13 @@ const IGNORAR = [
   /chrome-extension:|moz-extension:|safari-extension:/i,
   /unavailable|client is offline|offline/i,
 ];
+
+/**
+ * "Script error." sem arquivo nem linha: o erro aconteceu num script de outro site (ex.: reCAPTCHA).
+ * Por segurança, o navegador não mostra a mensagem verdadeira para a página, só esse texto.
+ */
+export const ehErroDeScriptExterno = (mensagem, arquivo = '', pilha = '') =>
+  /^script error\.?$/i.test(String(mensagem || '').trim()) && !arquivo && !pilha;
 
 /** Monta o registro (só texto, cortado nos tamanhos que as regras do Firestore aceitam). */
 export function montarErro({ erro, origem, tela = '', versao = '', navegador = '', perfil = null, uid = '' }) {
@@ -88,7 +97,14 @@ export async function relatarErro(erro, origem = 'erro') {
 
 /** Liga o registro: erros soltos, promessas sem tratamento e ações que falharam (via tentar() do nucleo.js). */
 export function ligarRegistroDeErros() {
-  window.addEventListener('error', (ev) => relatarErro(ev.error || ev.message, 'erro'));
+  window.addEventListener('error', (ev) => {
+    if (ehErroDeScriptExterno(ev.message, ev.filename, ev.error?.stack)) return; // sem detalhes: nada a corrigir no app
+    // Arquivo e linha ajudam a achar o erro quando o navegador não manda a pilha (comum no Safari).
+    const onde = ev.filename ? `\nem ${ev.filename}:${ev.lineno || 0}:${ev.colno || 0}` : '';
+    const erro = ev.error || { message: ev.message };
+    if (onde && !erro.stack) erro.stack = onde.trim();
+    relatarErro(erro, 'erro');
+  });
   window.addEventListener('unhandledrejection', (ev) => relatarErro(ev.reason, 'promessa'));
   ganchoErro.fn = (e) => relatarErro(e, 'acao');
 }

@@ -1,7 +1,7 @@
 // v3.29: registro de erros (erros.js e telaErros.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { montarErro, deveRegistrar, LIMITE_POR_SESSAO } from '../public/js/erros.js';
+import { montarErro, deveRegistrar, LIMITE_POR_SESSAO, ehErroDeScriptExterno } from '../public/js/erros.js';
 import { resumoNavegador } from '../public/js/telaErros.js';
 import { GRUPOS, ICONES } from '../public/js/menu.js';
 
@@ -39,4 +39,11 @@ test('erros: resumo do navegador e item do menu de administração', () => {
   assert.equal(resumoNavegador(''), 'navegador no aparelho');
   assert.ok(GRUPOS.find(([t]) => t === 'Administração')[1].includes('erros'));
   assert.ok(ICONES.erros);
+});
+
+test('"Script error." sem detalhes (script de outro site, ex.: reCAPTCHA) é ignorado', () => {
+  assert.equal(ehErroDeScriptExterno('Script error.', '', ''), true);
+  assert.equal(ehErroDeScriptExterno('Script error', '', ''), true);
+  assert.equal(ehErroDeScriptExterno('Script error.', 'https://tpmobile-81727.web.app/js/app.js', ''), false, 'com arquivo: é do app');
+  assert.equal(ehErroDeScriptExterno('TypeError: x is undefined', '', ''), false);
 });
