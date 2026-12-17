@@ -114,3 +114,20 @@ test('comLimite: promessa que nunca termina vira erro com código (o botão não
   await assert.rejects(comLimite(new Promise(() => {}), 50, 'avisos/teste'), (e) => e.code === 'avisos/teste');
   assert.equal(await comLimite(Promise.resolve('ok'), 50, 'x'), 'ok');
 });
+
+test('pedirPermissao: já liberada não pergunta de novo; aceita callback, promessa e promessa que nunca termina', async () => {
+  const { pedirPermissao, ehSamsungInternet } = await import('../public/js/notificacoes.js');
+  let perguntou = false;
+  assert.equal(await pedirPermissao({ permission: 'granted', requestPermission: () => { perguntou = true; } }), 'granted');
+  assert.equal(perguntou, false);
+  // forma antiga (callback)
+  assert.equal(await pedirPermissao({ permission: 'default', requestPermission: (cb) => { setTimeout(() => cb('granted'), 5); } }), 'granted');
+  // forma nova (promessa)
+  assert.equal(await pedirPermissao({ permission: 'default', requestPermission: () => Promise.resolve('denied') }), 'denied');
+  // Samsung Internet: promessa nunca termina, mas a permissão muda (liberada nas configurações)
+  const N = { permission: 'default', requestPermission: () => new Promise(() => {}) };
+  setTimeout(() => { N.permission = 'granted'; }, 20);
+  assert.equal(await pedirPermissao(N, 5), 'granted');
+  assert.equal(ehSamsungInternet('Mozilla/5.0 (Linux; Android 14; SM-A155M) AppleWebKit/537.36 SamsungBrowser/27.0 Chrome/125 Mobile Safari/537.36'), true);
+  assert.equal(ehSamsungInternet('Mozilla/5.0 (Linux; Android 14) Chrome/125 Mobile Safari/537.36'), false);
+});

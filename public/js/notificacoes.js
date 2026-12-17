@@ -227,10 +227,34 @@ async function swPronto() {
   return comLimite(navigator.serviceWorker.ready, 10000, 'avisos/sw-nao-ficou-pronto');
 }
 
+/** Samsung Internet (navegador padrão dos Galaxy): tem as próprias configurações de notificação. */
+export const ehSamsungInternet = (ua = globalThis.navigator?.userAgent || '') => /SamsungBrowser/i.test(String(ua));
+
+/**
+ * Pede a permissão de notificação de um jeito que funciona em todos os navegadores:
+ *  - se já está "granted" (liberada antes, ou nas configurações), não pergunta de novo;
+ *  - aceita a forma antiga (callback) e a nova (promessa) do requestPermission;
+ *  - confere Notification.permission a cada meio segundo: no Samsung Internet a promessa às vezes
+ *    nunca termina, mesmo depois de a pessoa liberar.
+ */
+export function pedirPermissao(N = globalThis.Notification, intervalo = 500) {
+  if (N.permission === 'granted' || N.permission === 'denied') return Promise.resolve(N.permission);
+  return new Promise((ok) => {
+    let feito = false;
+    const fim = (p) => { if (feito || !p || p === 'default') return; feito = true; clearInterval(vigia); ok(p); };
+    const vigia = setInterval(() => fim(N.permission), intervalo);
+    try {
+      const r = N.requestPermission(fim);
+      if (r && typeof r.then === 'function') r.then(fim, () => {});
+    } catch (e) { console.warn('requestPermission', e); }
+  });
+}
+
 export async function ativar(backend, chave, uid) {
   // Pedido de permissão: em alguns Androids o Chrome mostra só um sininho discreto na barra de
-  // endereço em vez da pergunta; aí a promessa fica esperando a pessoa tocar nele.
-  const permissao = await comLimite(Notification.requestPermission(), 30000, 'avisos/sem-resposta-da-permissao');
+  // endereço em vez da pergunta, e no Samsung Internet a pergunta pode nem aparecer. Com limite de 30s.
+  const espera = pedirPermissao();
+  const permissao = await comLimite(espera, 30000, 'avisos/sem-resposta-da-permissao');
   if (permissao !== 'granted') return 'negado';
   const registro = await swPronto();
   let token;

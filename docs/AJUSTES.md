@@ -624,3 +624,12 @@ Alguns irmãos tocavam em **Ativar** e nada acontecia. O botão esperava para se
 - Toda falha ao ativar fica em **Menu > Erros recentes** ("Avisos no celular"), com o aparelho e o navegador, para descobrir a causa.
 
 Código: `notificacoes.js` (`comLimite`, `navegadorDentroDeApp`), `telaNotificacoes.js`, `telaErros.js`; testes em `tests/notificacoes.test.mjs`.
+
+## v3.36 — Avisos no Samsung Internet (17/12/2026)
+
+O registro de 17/12 às 13:40 (Valnei Argolo, **Samsung Internet no Android**) mostrou `[avisos/sem-resposta-da-permissao]`: o navegador não respondeu à pergunta de permissão em 30 s. Liberar nas configurações do Android não resolve sozinho, porque a permissão que o site usa é a do próprio navegador (por site), e o botão só some depois que o aparelho é registrado no Firebase.
+- `pedirPermissao` (em `notificacoes.js`): se a permissão já está liberada, **não pergunta de novo** e segue direto para o registro; aceita a forma antiga (callback) e a nova (promessa) do `requestPermission`; e confere a permissão a cada meio segundo, porque no Samsung Internet a promessa pode nunca terminar.
+- Mensagens próprias para o **Samsung Internet**: ☰ > Configurações > Sites e downloads > Notificações (ou abrir no Chrome).
+- As mensagens de erro (vermelhas) ficam **10 s** na tela em vez de 4 s, e a do tempo esgotado 15 s; um toque fecha. Antes sumiam rápido demais para ler.
+
+Testes em `tests/notificacoes.test.mjs`.

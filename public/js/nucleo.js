@@ -68,13 +68,15 @@ export function carregarExcel() {
   return carregandoExcel;
 }
 
-export function toast(msg, tipo = 'ok') {
+export function toast(msg, tipo = 'ok', ms = tipo === 'erro' ? 10000 : 4000) {
+  // Erros ficam mais tempo na tela (dá tempo de ler as instruções); um toque fecha.
   const cor = tipo === 'erro' ? 'bg-red-600' : 'bg-slate-800';
   const el = document.createElement('div');
   el.className = `${cor} text-white text-sm px-4 py-2 rounded-lg shadow-lg`;
   el.textContent = msg;
+  el.addEventListener('click', () => el.remove());
   $('#toasts').appendChild(el);
-  setTimeout(() => el.remove(), 4000);
+  setTimeout(() => el.remove(), ms);
 }
 
 export function abrirModal(html, largura = 'max-w-lg') {

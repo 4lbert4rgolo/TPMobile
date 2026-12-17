@@ -4,7 +4,7 @@
 import { $, abrirModal, ehAdmin, estado, fecharModal, gravarPref, lerPref, toast } from './nucleo.js';
 import { ehIOS, emModoApp } from './instalar.js';
 import { chaveNotificacoes } from './firebase-config.js';
-import { suporte, ativar, desativar, renovar, tokenGuardado } from './notificacoes.js';
+import { suporte, ativar, desativar, renovar, tokenGuardado, ehSamsungInternet } from './notificacoes.js';
 import { relatarErro } from './erros.js';
 
 /** Na demonstração não há chave de verdade: usa uma de mentira para dar para testar a tela. */
@@ -46,9 +46,11 @@ const TEXTOS = {
   'sem-suporte': () => 'Este navegador não recebe notificações. No Android, use o Chrome ou o app do TPMobile.',
   'navegador-interno': () => 'Você abriu o TPMobile <strong>dentro do WhatsApp</strong> (ou de outro app), e por aí não dá para receber avisos. <strong>Android:</strong> toque nos três pontinhos ⋮ no alto > <strong>Abrir no Chrome</strong>. <strong>iPhone:</strong> abra no Safari, toque em Compartilhar > <strong>Adicionar à Tela de Início</strong> e entre pelo ícone. Depois ative os avisos lá.',
   'ios-antigo': () => 'Este iPhone precisa estar no <strong>iOS 16.4 ou mais novo</strong> para receber avisos. Atualize em Ajustes > Geral > Atualização de Software e tente de novo.',
-  bloqueado: () => 'As notificações foram <strong>bloqueadas</strong> neste aparelho. Para liberar: toque no cadeado ao lado do endereço (ou nas configurações do app) > Permissões > Notificações > Permitir. Depois volte aqui.',
+  bloqueado: () => (ehSamsungInternet()
+    ? 'As notificações foram <strong>bloqueadas</strong> no Samsung Internet. Para liberar: toque em ☰ (embaixo, à direita) > Configurações > Sites e downloads > Notificações e permita o TPMobile. Depois volte aqui.'
+    : 'As notificações foram <strong>bloqueadas</strong> neste aparelho. Para liberar: toque no cadeado ao lado do endereço (ou nas configurações do app) > Permissões > Notificações > Permitir. Depois volte aqui.'),
   ativo: () => 'Os avisos estão <strong>ativos</strong> neste aparelho. Você recebe: nova enquete, lembrete de votar, sua escala publicada e trocas.',
-  'pode-ativar': () => 'Receba na barra de notificação: <strong>nova enquete</strong>, <strong>lembrete de votar</strong>, <strong>sua escala</strong> quando for publicada e avisos de <strong>troca</strong>. Pode desligar quando quiser.',
+  'pode-ativar': () => (ehSamsungInternet() ? '<strong>Samsung Internet:</strong> se nada acontecer ao tocar em Ativar, libere em ☰ > Configurações > Sites e downloads > Notificações, ou abra o TPMobile no Chrome. ' : '') + 'Receba na barra de notificação: <strong>nova enquete</strong>, <strong>lembrete de votar</strong>, <strong>sua escala</strong> quando for publicada e avisos de <strong>troca</strong>. Pode desligar quando quiser.',
 };
 
 export function abrirAvisos() {
@@ -84,7 +86,9 @@ export async function ativarAvisos(botao) {
     // Fica em Menu > Erros recentes, com o aparelho e o navegador, para descobrir a causa.
     relatarErro(Object.assign(new Error(`Ativar avisos falhou: ${e?.code ? `[${e.code}] ` : ''}${e?.message || e}`), { stack: e?.stack || '' }), 'avisos');
     if (e?.code === 'avisos/sem-resposta-da-permissao') {
-      toast('O celular não mostrou a pergunta. Procure um sininho 🔔 ao lado do endereço e toque em Permitir, ou libere em Configurações > Apps > Chrome > Notificações.', 'erro');
+      toast(ehSamsungInternet()
+        ? 'O Samsung Internet não mostrou a pergunta. Toque em ☰ (embaixo, à direita) > Configurações > Sites e downloads > Notificações e permita o TPMobile (ou abra o link no Chrome). Depois toque em Ativar de novo.'
+        : 'O celular não mostrou a pergunta. Procure um sininho 🔔 ao lado do endereço e toque em Permitir, ou libere em Configurações > Apps > Chrome > Notificações.', 'erro', 15000);
     } else if (e?.code === 'avisos/sw-nao-ficou-pronto') {
       toast('O app ainda não terminou de se instalar neste aparelho. Feche e abra o TPMobile (com internet) e tente de novo.', 'erro');
     } else if (e?.code === 'messaging/permission-blocked') {
