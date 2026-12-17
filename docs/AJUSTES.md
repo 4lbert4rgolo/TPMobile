@@ -633,3 +633,13 @@ O registro de 17/12 às 13:40 (Valnei Argolo, **Samsung Internet no Android**) m
 - As mensagens de erro (vermelhas) ficam **10 s** na tela em vez de 4 s, e a do tempo esgotado 15 s; um toque fecha. Antes sumiam rápido demais para ler.
 
 Testes em `tests/notificacoes.test.mjs`.
+
+## v3.38 — "Quem votou" para todos os perfis (17/12/2026)
+
+Pedido do Albert: facilitar ver quem votou em cada dia e horário, para todos os perfis (votante, servo e administrador).
+- Nova tela **Quem votou** (👀, no grupo "Para mim"): escolhe a enquete (aberta, fechada ou publicada; rascunho não aparece), um botão por ponto e, para cada dia ativo, cada horário com a contagem e os nomes de quem marcou. Horário bloqueado mostra o motivo. O nome da própria pessoa aparece em destaque com "(você)".
+- **Regras do Firestore**: qualquer pessoa aprovada passa a ler os votos das enquetes aberta/fechada/publicada (antes só o próprio). Gravar continua só o próprio voto; rascunho continua só para organizadores; telefone e cadastro continuam fechados.
+- **Aviso de privacidade** atualizado em "Quem vê o quê" (versão 2). Quem já aceitou a versão 1 não precisa aceitar de novo.
+- Muda as regras: publicar junto com elas (variável PUBLICAR_REGRAS).
+
+Código: `quemVotou.js` (lógica), `telaQuemVotou.js`; testes em `tests/quemVotou.test.mjs` e `tests-regras/regras.spec.mjs`.

@@ -189,6 +189,7 @@ const acoes = {
   'meu-codigo': () => { fecharMenu(); mostrarMeuCodigo(); },
   'whats-link': (el) => enviarLinkWhats(el.dataset.id),
   'atualizar-tela': () => { const f = document.getElementById('faixa-guardados'); if (f) f.hidden = true; renderAba(); },
+  'qv-ponto': (el) => { estado.qvPonto = el.dataset.id; renderAba(); },
   'hoje-dia': (el) => { estado.hojeDia = el.dataset.id; renderAba(); },
   'relatorio-mes': (el) => { estado.relatorioMes = el.value; renderAba(); },
   'relatorio-excel': () => baixarRelatorioExcel(),

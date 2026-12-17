@@ -149,11 +149,14 @@ test('votante: não vota em enquete fechada', async () => {
   await assertFails(setDoc(doc(como('vot'), 'enquetes', 'fechada', 'votos', 'p1'), { publicadorId: 'p1', disponibilidade: {} }));
 });
 
-test('votante: lê o próprio voto, não o dos outros', async () => {
+test('votante: vê quem votou em cada horário (v3.38), mas não nos rascunhos', async () => {
   const db = como('vot');
   await assertSucceeds(getDoc(doc(db, 'enquetes', 'aberta', 'votos', 'p1')));
-  await assertFails(getDoc(doc(db, 'enquetes', 'aberta', 'votos', 'p2')));
-  await assertFails(getDocs(collection(db, 'enquetes', 'aberta', 'votos')));
+  await assertSucceeds(getDoc(doc(db, 'enquetes', 'aberta', 'votos', 'p2')));
+  await assertSucceeds(getDocs(collection(db, 'enquetes', 'aberta', 'votos')));
+  await assertFails(getDocs(collection(db, 'enquetes', 'rascunho', 'votos')));
+  await assertFails(getDocs(collection(como('pend'), 'enquetes', 'aberta', 'votos')));
+  await assertFails(getDocs(collection(anonimo(), 'enquetes', 'aberta', 'votos')));
 });
 
 test('votante: só vê a escala publicada', async () => {

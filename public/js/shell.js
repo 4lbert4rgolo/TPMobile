@@ -14,6 +14,7 @@ import { telaAceitePrivacidade } from './dados.js';
 import { renderUsuarios } from './usuarios.js';
 import { renderVotar } from './votar.js';
 import { renderVotos } from './votos.js';
+import { renderQuemVotou } from './telaQuemVotou.js';
 import { renderInicio } from './telaInicio.js';
 import { renderHoje } from './telaHoje.js';
 import { renderRelatorio } from './telaRelatorio.js';
@@ -25,7 +26,7 @@ import { ICONES, gruposDoMenu, itensBarra, textoContador, calcularContadores } f
 export function abasDoPerfil() {
   const papel = estado.perfil.papel;
   if (SEM_ACESSO.includes(papel) || !estado.perfil.privacidadeAceitaEm) return [];
-  const abas = [['inicio', 'Início'], ['hoje', 'Hoje'], ['votar', 'Votar'], ['escala', 'Escala']];
+  const abas = [['inicio', 'Início'], ['hoje', 'Hoje'], ['votar', 'Votar'], ['escala', 'Escala'], ['quemvotou', 'Quem votou']];
   if (estado.perfil.publicadorId) abas.push(['minha', 'Minha escala']);
   if (ORGANIZADORES.includes(papel)) abas.push(['enquetes', 'Enquetes'], ['votos', 'Votos'], ['publicadores', 'Publicadores'], ['pontos', 'Pontos']);
   // O relatório de participação do mês é só do administrador (pedido em 30/11/2026).
@@ -182,7 +183,7 @@ export async function renderAba() {
   if (!c) return;
   c.innerHTML = '<p class="text-slate-500">Carregando…</p>';
   try {
-    const telas = { inicio: renderInicio, hoje: renderHoje, relatorio: renderRelatorio, votar: renderVotar, escala: renderEscala, minha: renderMinha, pontos: renderPontos, auditoria: renderAuditoria, erros: renderErros, enquetes: renderEnquetes, votos: renderVotos, publicadores: renderPublicadores, usuarios: renderUsuarios, links: renderLinks };
+    const telas = { inicio: renderInicio, hoje: renderHoje, relatorio: renderRelatorio, votar: renderVotar, escala: renderEscala, minha: renderMinha, pontos: renderPontos, auditoria: renderAuditoria, erros: renderErros, enquetes: renderEnquetes, votos: renderVotos, quemvotou: renderQuemVotou, publicadores: renderPublicadores, usuarios: renderUsuarios, links: renderLinks };
     await telas[estado.aba]();
   } catch (e) {
     console.error(e);

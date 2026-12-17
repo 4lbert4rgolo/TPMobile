@@ -3,13 +3,13 @@
 
 /** Ícone de cada seção (ajuda a achar pela figura, principalmente com letra grande). */
 export const ICONES = {
-  inicio: '🏠', votar: '🗳️', minha: '📅', escala: '📋', enquetes: '📝', votos: '✅',
+  inicio: '🏠', votar: '🗳️', minha: '📅', escala: '📋', enquetes: '📝', votos: '✅', quemvotou: '👀',
   publicadores: '👥', pontos: '📍', usuarios: '🔑', links: '🔗', auditoria: '🕘', hoje: '🕒', relatorio: '📊', erros: '🐞',
 };
 
 /** Grupos do menu, na ordem. Cada um só aparece se a pessoa tiver alguma seção dele. */
 export const GRUPOS = [
-  ['Para mim', ['inicio', 'hoje', 'votar', 'minha', 'escala']],
+  ['Para mim', ['inicio', 'hoje', 'votar', 'minha', 'escala', 'quemvotou']],
   ['Organizar a semana', ['enquetes', 'votos']],
   ['Cadastros', ['publicadores', 'pontos']],
   ['Administração', ['usuarios', 'links', 'relatorio', 'auditoria', 'erros']],

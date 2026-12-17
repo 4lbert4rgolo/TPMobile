@@ -265,7 +265,11 @@ service cloud.firestore {
 
       // O votante só grava o próprio voto, e só com a votação aberta.
       match /votos/{pubId} {
-        allow read: if organizador() || (aprovado() && pubId == meuPublicadorId());
+        // v3.38: todos os perfis veem quem votou em cada horário (tela "Quem votou"),
+        // só nas enquetes que já saíram do rascunho. Gravar continua só o próprio voto.
+        allow read: if organizador()
+          || (aprovado() && pubId == meuPublicadorId())
+          || (aprovado() && get(/databases/$(database)/documents/enquetes/$(enqueteId)).data.status in ['aberta', 'fechada', 'publicada']);
         allow write: if organizador()
           || (aprovado()
               && pubId == meuPublicadorId()

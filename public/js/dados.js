@@ -14,7 +14,7 @@ import { carregarBase } from './sessao.js';
 /* ------------------------------------------------------------ privacidade */
 
 /** Versão do aviso de privacidade (gravada junto com o aceite de cada pessoa). */
-export const VERSAO_PRIVACIDADE = 1;
+export const VERSAO_PRIVACIDADE = 2; // v3.38: votos por horário visíveis a todos
 
 /** Texto do aviso: usado na tela de aceite do primeiro acesso e em Menu > Privacidade e dados. */
 export function htmlTextoPrivacidade() {
@@ -33,7 +33,8 @@ export function htmlTextoPrivacidade() {
       <div>
         <h3 class="font-semibold text-slate-900">Quem vê o quê</h3>
         <ul class="list-disc pl-5 space-y-1">
-          <li>Quem só vota enxerga o próprio voto, os próprios pedidos de troca e a escala depois de publicada.</li>
+          <li>Todos que usam o app veem, na tela "Quem votou", o nome de quem marcou cada dia e horário (para combinar trocas e saber com quem pode sair). Telefone e cadastro dos outros continuam só com os organizadores.</li>
+          <li>Quem só vota altera só o próprio voto e vê os próprios pedidos de troca e a escala depois de publicada.</li>
           <li>Servos ministeriais e administradores veem o cadastro, os votos e a auditoria para montar e acompanhar a escala.</li>
           <li>Só o administrador gerencia acessos, links pessoais e backups.</li>
         </ul>
