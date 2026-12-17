@@ -166,6 +166,51 @@ export function avisoSubstituto(troca, substituto) {
   };
 }
 
+/* v3.37: perguntar a quem marcou o horário se pode ir no lugar. */
+
+/** O organizador pergunta: vai para quem marcou o horário e não está escalado. */
+export function avisoConviteTroca(troca, ids) {
+  if (!ids?.length) return null;
+  return {
+    tipo: 'troca-convite',
+    titulo: '🙋 Você pode ir no lugar?',
+    corpo: `${troca.nome} não pode ir: ${curto(troca.data)}, ${troca.turno} – ${troca.ponto}. Você marcou esse horário. Toque para responder.`,
+    url: '?aba=minha',
+    para: paraPublicadores(ids),
+  };
+}
+
+/**
+ * Id fixo do aviso "pode ir": um por pessoa e por pedido (as regras do Firestore conferem que o
+ * pedido está aberto e que a pessoa foi perguntada).
+ */
+export const idAvisoResposta = (enqueteId, troca, pubId) => `resposta~${enqueteId}~${troca.id}~${pubId}`;
+
+/** O convidado disse que pode ir: os organizadores ficam sabendo para autorizar. */
+export function avisoRespostaTroca(troca, pessoa, enqueteId) {
+  return {
+    id: idAvisoResposta(enqueteId, troca, pessoa.id),
+    tipo: 'troca-resposta',
+    titulo: '🙋 Pode ir no lugar',
+    corpo: `${pessoa.nome} pode ir no lugar de ${troca.nome}: ${curto(troca.data)}, ${troca.turno} – ${troca.ponto}. Toque para autorizar.`.slice(0, 300),
+    url: '?aba=escala',
+    para: PARA_ORGANIZADORES,
+  };
+}
+
+/** Troca autorizada: quem disse que podia ir, mas não foi escolhido, fica sabendo que não precisa mais. */
+export function avisoConviteEncerrado(troca, substituto, ids) {
+  const lista = (ids || []).filter((id) => id && id !== substituto.id);
+  if (!lista.length) return null;
+  return {
+    tipo: 'troca-convite-fim',
+    titulo: '👍 Troca resolvida',
+    corpo: `Obrigado! ${substituto.nome} vai no lugar de ${troca.nome} em ${curto(troca.data)}, ${troca.turno} – ${troca.ponto}. Você não precisa ir.`,
+    url: '?aba=minha',
+    para: paraPublicadores(lista),
+  };
+}
+
 /**
  * O que este aparelho consegue fazer:
  *  'sem-config'    → falta a chave de notificações no firebase-config.js (só o administrador resolve);

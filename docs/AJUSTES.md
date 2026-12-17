@@ -633,3 +633,17 @@ O registro de 17/12 às 13:40 (Valnei Argolo, **Samsung Internet no Android**) m
 - As mensagens de erro (vermelhas) ficam **10 s** na tela em vez de 4 s, e a do tempo esgotado 15 s; um toque fecha. Antes sumiam rápido demais para ler.
 
 Testes em `tests/notificacoes.test.mjs`.
+
+## v3.37 — Troca: perguntar a quem marcou o horário (17/12/2026)
+
+Pedido do Albert: quem votou no horário e não foi escalado deve ser avisado quando alguém pede troca, e confirmar se pode ir.
+- No quadro **Pedidos de troca** (aba Escala), o botão **🔔 Perguntar quem pode** avisa no celular quem marcou o horário, vota naquele ponto, é do gênero certo e não está escalado no horário (nem em outro horário do dia). Abre também uma janela com o WhatsApp de cada um, com a pergunta pronta.
+- A pessoa vê em **Minha escala** o quadro **"Você pode ir no lugar?"** e toca em **Posso ir** ou **Não posso** (pode mudar de ideia enquanto o pedido estiver aberto). "Posso ir" avisa os organizadores no celular.
+- Os nomes no pedido mostram **✅ pode ir**, **❌ não pode** ou **⏳ perguntado**, e quem pode ir aparece primeiro. A regra da v3.21 continua: **o organizador autoriza** quem entra.
+- Ao autorizar, quem disse "Posso ir" e não foi escolhido recebe "Troca resolvida: você não precisa ir".
+- Cancelar o próprio pedido passa a mudar só o status (não apaga respostas que chegaram nesse meio-tempo).
+
+Dados: no pedido de troca, `convidados` (gravado pelo organizador), `convidadosEm` e `respostas` (`{ publicadorId: 'sim' | 'nao' }`).
+Regras do Firestore: quem está em `convidados` lê o pedido e grava só a própria resposta, com o pedido aberto; e pode criar um aviso `troca-resposta` para os organizadores com id fixo `resposta~{enquete}~{pedido}~{publicador}` (um por pessoa e pedido). **Publicar as regras junto** (a variável PUBLICAR_REGRAS já faz isso no deploy). O script do Google não muda.
+
+Código: `trocas.js`, `notificacoes.js`, `telaEscala.js`, `telaMinha.js`, `data.js`, `app.js`; testes em `tests/trocaConvite.test.mjs` e `tests-regras/regras.spec.mjs` (51 testes de regras passando no emulador).

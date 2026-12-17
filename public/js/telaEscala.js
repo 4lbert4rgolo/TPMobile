@@ -1,8 +1,8 @@
-import { avisar, avisoEscalaPublicada, avisoSubstituto, avisoMudancaCelula, avisoTrocaResolvida, avisoParceirosTroca } from './notificacoes.js';
+import { avisar, avisoEscalaPublicada, avisoSubstituto, avisoMudancaCelula, avisoTrocaResolvida, avisoParceirosTroca, avisoConviteTroca, avisoConviteEncerrado } from './notificacoes.js';
 import { recarregarEnquetes } from './enquetes.js';
 import { registrar } from './telaAuditoria.js';
 import { detalheTrocaCelula, lugarDaCelula } from './auditoria.js';
-import { trocasAbertas, substitutos, substituirPessoa, mensagemSubstituto, mensagemParceiro, mensagemQuemPediu, parceirosDaTroca } from './trocas.js';
+import { trocasAbertas, substitutos, substituirPessoa, mensagemSubstituto, mensagemParceiro, mensagemQuemPediu, parceirosDaTroca, ordenarPorResposta, naoPerguntados, mensagemConvite } from './trocas.js';
 import { urlWhats } from './votos.js';
 import { $, abrirModal, carregarExcel, ehOrganizador, enqueteAtual, erroAmigavel, esc, estado, fecharModal, pubPorId, tentar, toast } from './nucleo.js';
 import { renderAba } from './shell.js';
@@ -146,25 +146,85 @@ function marcasDeTroca(ponto) {
   return new Set(trocasAbertas(estado.trocas).filter((t) => t.ponto === ponto).map((t) => `${t.data}|${t.turno}`));
 }
 
+/** Quantos possíveis substitutos aparecem em cada pedido (quem respondeu "posso ir" aparece sempre). */
+const MAX_SUBSTITUTOS = 8;
+/** Até quantas pessoas recebem a pergunta "você pode ir?" de uma vez. */
+const MAX_CONVIDADOS = 30;
+
+const ROTULO_RESPOSTA = { sim: ' · ✅ pode ir', nao: ' · ❌ não pode', aguardando: ' · ⏳ perguntado' };
+const COR_RESPOSTA = { sim: 'bg-green-600 text-white', nao: 'bg-slate-100 text-slate-500', aguardando: 'bg-green-50 text-green-800', null: 'bg-green-50 text-green-800' };
+
+/** Possíveis substitutos de um pedido, com a resposta de quem foi perguntado (v3.37). */
+function substitutosDoPedido(enquete, matriz, t) {
+  const todos = ordenarPorResposta(t, substitutos({ enquete, matriz, votos: estado.votos, publicadores: estado.pubs, troca: t }, MAX_CONVIDADOS));
+  return { todos, mostrar: todos.filter((s, i) => s.resposta === 'sim' || i < MAX_SUBSTITUTOS) };
+}
+
 export function painelTrocas(enquete, matriz) {
   const abertas = trocasAbertas(estado.trocas).sort((a, b) => a.data.localeCompare(b.data) || enquete.turnos.indexOf(a.turno) - enquete.turnos.indexOf(b.turno));
   if (!abertas.length) return '';
   return `<div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-3">
     <h3 class="font-bold text-amber-900 mb-1">Pedidos de troca (${abertas.length})</h3>
-    <p class="text-sm text-amber-900 mb-3">Combine com o irmão e toque no nome dele para <strong>autorizar</strong> a troca. Ele entra no lugar de quem pediu, e quem pediu, o substituto e o par recebem o aviso. Aparecem quem marcou o horário, primeiro quem participou menos.</p>
+    <p class="text-sm text-amber-900 mb-3">Toque em <strong>🔔 Perguntar quem pode</strong> para avisar no celular quem marcou o horário e não está escalado; cada um responde "Posso ir" ou "Não posso" em Minha escala. Depois toque no nome para <strong>autorizar</strong> a troca: ele entra no lugar de quem pediu, e quem pediu, o substituto e o par recebem o aviso. Primeiro aparece quem disse que pode ir, depois quem participou menos.</p>
     <ul class="space-y-3">${abertas.map((t) => {
-      const subs = substitutos({ enquete, matriz, votos: estado.votos, publicadores: estado.pubs, troca: t });
+      const { todos, mostrar } = substitutosDoPedido(enquete, matriz, t);
+      const faltam = naoPerguntados(t, todos).length;
+      const sim = todos.filter((s) => s.resposta === 'sim').length;
+      const perguntados = (t.convidados || []).length;
+      const botaoPerguntar = faltam
+        ? `<button class="text-sm rounded-lg px-3 py-1 bg-amber-600 text-white font-semibold" data-acao="perguntar-troca" data-id="${esc(t.id)}">🔔 ${perguntados ? `Perguntar a mais ${faltam}` : `Perguntar quem pode (${faltam})`}</button>`
+        : '';
+      const resumo = perguntados ? `<p class="text-xs text-slate-600 mt-1">Perguntados: ${perguntados} · disseram que podem: ${sim}</p>` : '';
       return `<li class="bg-white rounded-lg border p-3">
         <p class="text-sm"><strong>${esc(t.nome)}</strong> pediu troca · ${esc(lugarDaCelula(t.ponto, t.data, t.turno))}${t.motivo ? ` · <em>${esc(t.motivo)}</em>` : ''}</p>
+        ${resumo}
         <div class="flex flex-wrap gap-2 mt-2">
-          ${subs.map((s) => `<button class="text-sm rounded-full px-3 py-1 bg-green-50 text-green-800" data-acao="resolver-troca" data-id="${esc(t.id)}" data-sub="${esc(s.id)}">
-            ${esc(s.nome)} · ${s.carga}x${s.acimaDoLimite ? ' · no limite' : ''}${s.requerTrio ? ' · trio' : ''}</button>`).join('')
+          ${mostrar.map((s) => `<button class="text-sm rounded-full px-3 py-1 ${COR_RESPOSTA[s.resposta]}" data-acao="resolver-troca" data-id="${esc(t.id)}" data-sub="${esc(s.id)}">
+            ${esc(s.nome)} · ${s.carga}x${s.acimaDoLimite ? ' · no limite' : ''}${s.requerTrio ? ' · trio' : ''}${ROTULO_RESPOSTA[s.resposta] || ''}</button>`).join('')
             || '<span class="text-sm text-slate-600">Ninguém mais marcou este horário. Toque no horário na tabela para escolher outra pessoa.</span>'}
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mt-2">
+          ${botaoPerguntar}
           <button class="text-sm underline text-slate-600 ml-auto" data-acao="dispensar-troca" data-id="${esc(t.id)}">Dispensar pedido</button>
         </div>
       </li>`;
     }).join('')}</ul>
   </div>`;
+}
+
+/**
+ * v3.37: pergunta a quem marcou o horário (e não está escalado nele nem em outro horário do dia)
+ * se pode ir no lugar. Avisa no celular e mostra os botões de WhatsApp para quem não ativou os avisos.
+ */
+export async function perguntarTroca(trocaId) {
+  const e = enqueteAtual();
+  const t = estado.trocas.find((x) => x.id === trocaId);
+  if (!t) return;
+  const { todos } = substitutosDoPedido(e, estado.escala.matriz, t);
+  const novos = naoPerguntados(t, todos);
+  if (!novos.length) return toast('Todos que marcaram este horário já foram perguntados.');
+  const lugar = lugarDaCelula(t.ponto, t.data, t.turno);
+  if (!confirm(`Perguntar a ${novos.length} pessoa(s) se pode(m) ir no lugar de ${t.nome}?\n${lugar}\n\n${novos.map((s) => s.nome).join(', ')}`)) return;
+  const ids = novos.map((s) => s.id);
+  const ok = await tentar(() => estado.backend.convidarTroca(e.id, t.id, ids), 'Pergunta enviada. As respostas aparecem aqui.');
+  if (!ok) return;
+  registrar({ area: 'trocas', acao: 'Perguntou quem pode ir no lugar', alvo: e.titulo, enqueteId: e.id, detalhe: `${lugar} (pedido de ${t.nome}) · ${novos.map((s) => s.nome).join(', ')}`.slice(0, 600) });
+  const aviso = avisoConviteTroca(t, ids);
+  if (aviso) avisar(estado.backend, aviso);
+  estado.trocas = await estado.backend.listarTrocas(e.id);
+  desenharEscala();
+  const linhas = novos.map((s) => pubPorId(s.id) || s).map((pessoa) => `
+    <li class="flex items-center justify-between gap-2 border rounded-lg p-2">
+      <span class="text-sm"><strong>${esc(pessoa.nome)}</strong></span>
+      ${pessoa.telefone
+        ? `<a class="px-3 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold" href="${esc(urlWhats(pessoa, mensagemConvite(pessoa, t, lugar)))}" target="_blank" rel="noopener">WhatsApp</a>`
+        : '<span class="text-xs text-slate-500 text-right">Sem telefone</span>'}
+    </li>`).join('');
+  abrirModal(`
+    <h2 class="font-bold mb-1">Pergunta enviada 🔔</h2>
+    <p class="text-sm text-slate-700 mb-3">Quem ativou os avisos recebe no celular e responde em Minha escala. Para quem não ativou, pergunte pelo WhatsApp:</p>
+    <ul class="space-y-2">${linhas}</ul>
+    <div class="text-right mt-4"><button class="px-4 py-2 rounded-lg bg-slate-200 text-sm font-semibold" data-acao="fechar-modal">Fechar</button></div>`);
 }
 
 export async function resolverTroca(trocaId, subId) {
@@ -192,6 +252,9 @@ export async function resolverTroca(trocaId, subId) {
   if (!ok) return;
   await tentar(() => estado.backend.salvarTroca(e.id, { ...t, status: 'resolvida', substitutoId: sub.id, substitutoNome: sub.nome, resolvidoPor: estado.perfil.nome, resolvidoEm: new Date().toISOString() }));
   registrar({ area: 'trocas', acao: 'Resolveu um pedido de troca', alvo: e.titulo, enqueteId: e.id, detalhe: `${detalheTrocaCelula(t.ponto, t.data, t.turno, antes, depois)} (pedido de ${t.nome})` });
+  // v3.37: quem disse que podia ir e não foi escolhido fica sabendo que não precisa mais.
+  const avisoFim = avisoConviteEncerrado(t, sub, Object.keys(t.respostas || {}).filter((id) => t.respostas[id] === 'sim'));
+  if (avisoFim) avisar(estado.backend, avisoFim);
   avisar(estado.backend, avisoSubstituto(t, sub)); // notificação no celular do substituto
   avisar(estado.backend, avisoTrocaResolvida(t, sub)); // e no de quem pediu a troca
   const avisoPar = avisoParceirosTroca(t, sub, parceiros); // e no de quem continua na equipe

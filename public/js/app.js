@@ -1,8 +1,8 @@
 import { abrirTextoWhats, campoMudou, editorDe, excluirEnquete, mudarStatus, novoEditor, renderEditor, salvarEditor } from './enquetes.js';
 import { arquivarEnquete } from './enquetes.js';
 import { aceitarPrivacidade } from './dados.js';
-import { resolverTroca, dispensarTroca } from './telaEscala.js';
-import { pedirTroca, cancelarTroca } from './telaMinha.js';
+import { resolverTroca, dispensarTroca, perguntarTroca } from './telaEscala.js';
+import { pedirTroca, cancelarTroca, responderTroca } from './telaMinha.js';
 import { abrirImportacao, previaImportacao, confirmarImportacao, baixarModeloImportacao, arquivoDeImportacao } from './publicadores.js';
 import { filtrarAuditoria, abrirHistoricoEscala } from './telaAuditoria.js';
 import { instalarApp } from './instalar.js';
@@ -121,8 +121,10 @@ const acoes = {
 
   'resolver-troca': (el) => resolverTroca(el.dataset.id, el.dataset.sub),
   'dispensar-troca': (el) => dispensarTroca(el.dataset.id),
+  'perguntar-troca': (el) => perguntarTroca(el.dataset.id),
   'pedir-troca': (el) => pedirTroca(el),
   'cancelar-troca': (el) => cancelarTroca(el),
+  'responder-troca': (el) => responderTroca(el),
 
   'importar-publicadores': abrirImportacao,
   'previa-importacao': previaImportacao,

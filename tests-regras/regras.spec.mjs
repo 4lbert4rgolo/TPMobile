@@ -31,6 +31,7 @@ beforeEach(async () => {
       servo: { nome: 'Servo', papel: 'servo' },
       anc: { nome: 'Ancião (perfil antigo)', papel: 'anciao' },
       vot: { nome: 'Votante', papel: 'votante', publicadorId: 'p1' },
+      vot2: { nome: 'Votante Dois', papel: 'votante', publicadorId: 'p2' },
       pend: { nome: 'Pendente', papel: 'pendente', publicadorId: null },
       rem: { nome: 'Removido', papel: 'removido', publicadorId: 'p3' },
     };
@@ -465,6 +466,54 @@ test('notificações: organizador pede aviso para todos; votante só avisa troca
   await assertFails(setDoc(doc(como('vot'), 'notificacoes', 'troca~pub~nao-existe~x'), avisoTroca()));
   await assertFails(getDocs(collection(como('vot'), 'notificacoes')));
   await assertSucceeds(getDocs(collection(como('servo'), 'notificacoes')));
+});
+
+/* ---------------------------------------------------------------- v3.37: "você pode ir no lugar?" */
+
+test('trocas (v3.37): quem foi perguntado vê o pedido e grava só a própria resposta', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'enquetes', 'pub', 'trocas', 'p1_c'), troca('p1', { convidados: ['p2'] }));
+    await setDoc(doc(db, 'enquetes', 'pub', 'trocas', 'p1_sem'), troca('p1'));
+    await setDoc(doc(db, 'enquetes', 'pub', 'trocas', 'p1_res'), troca('p1', { status: 'resolvida', convidados: ['p2'] }));
+  });
+  const db2 = como('vot2');
+  const ref = doc(db2, 'enquetes', 'pub', 'trocas', 'p1_c');
+  await assertSucceeds(getDoc(ref));
+  await assertFails(getDoc(doc(db2, 'enquetes', 'pub', 'trocas', 'p1_sem'))); // não foi perguntado
+  await assertSucceeds(getDocs(query(collection(db2, 'enquetes', 'pub', 'trocas'), where('convidados', 'array-contains', 'p2'))));
+  await assertFails(getDocs(query(collection(db2, 'enquetes', 'pub', 'trocas'), where('convidados', 'array-contains', 'p1')))); // os de outro
+
+  await assertSucceeds(updateDoc(ref, { 'respostas.p2': 'sim' }));
+  await assertSucceeds(updateDoc(ref, { 'respostas.p2': 'nao' })); // pode mudar de ideia
+  await assertFails(updateDoc(ref, { 'respostas.p2': 'talvez' }));
+  await assertFails(updateDoc(ref, { 'respostas.p3': 'sim' })); // em nome de outro
+  await assertFails(updateDoc(ref, { 'respostas.p2': 'sim', status: 'resolvida' })); // só a resposta
+  await assertFails(updateDoc(ref, { convidados: ['p2', 'p3'] }));
+  await assertFails(updateDoc(doc(db2, 'enquetes', 'pub', 'trocas', 'p1_sem'), { 'respostas.p2': 'sim' }));
+  await assertFails(updateDoc(doc(db2, 'enquetes', 'pub', 'trocas', 'p1_res'), { 'respostas.p2': 'sim' })); // já resolvido
+  // Quem pediu continua cancelando o próprio pedido mesmo com respostas gravadas.
+  await assertSucceeds(updateDoc(doc(como('vot'), 'enquetes', 'pub', 'trocas', 'p1_c'), { status: 'cancelada' }));
+  await assertFails(updateDoc(ref, { 'respostas.p2': 'sim' })); // cancelado: não responde mais
+});
+
+test('notificações (v3.37): quem foi perguntado avisa os organizadores que pode ir, uma vez por pedido', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'enquetes', 'pub', 'trocas', 'p1_c'), troca('p1', { convidados: ['p2'] }));
+    await setDoc(doc(db, 'enquetes', 'pub', 'trocas', 'p1_sem'), troca('p1'));
+  });
+  const avisoResp = (extra = {}) => aviso({ uid: 'vot2', tipo: 'troca-resposta', para: { organizadores: true }, ...extra });
+  const db2 = como('vot2');
+  await assertFails(setDoc(doc(db2, 'notificacoes', 'resposta~pub~p1_c~p2'), avisoResp({ para: { todos: true } })));
+  await assertFails(setDoc(doc(db2, 'notificacoes', 'resposta~pub~p1_c~p2'), avisoResp({ porPublicador: { p1: 'x' } })));
+  await assertFails(setDoc(doc(db2, 'notificacoes', 'resposta~pub~p1_c~p1'), avisoResp())); // em nome de outro
+  await assertFails(setDoc(doc(db2, 'notificacoes', 'resposta~pub~p1_sem~p2'), avisoResp())); // não foi perguntado
+  await assertSucceeds(setDoc(doc(db2, 'notificacoes', 'resposta~pub~p1_c~p2'), avisoResp()));
+  await assertFails(setDoc(doc(db2, 'notificacoes', 'resposta~pub~p1_c~p2'), avisoResp())); // repetir: não
+  await assertFails(setDoc(doc(como('vot'), 'notificacoes', 'resposta~pub~p1_c~p1'), aviso({ uid: 'vot', tipo: 'troca-resposta', para: { organizadores: true } })));
+  // O votante comum continua sem poder mandar outros avisos.
+  await assertFails(setDoc(doc(db2, 'notificacoes', 'resposta~pub~p1_c~p2x'), avisoResp({ tipo: 'troca-convite', para: { publicadores: ['p1'] } })));
 });
 
 /* ---------------------------------------------------------------- mural de novidades */

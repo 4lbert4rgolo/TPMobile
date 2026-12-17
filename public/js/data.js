@@ -388,12 +388,22 @@ export async function criarBackendFirebase(cfg, { chaveAppCheck = '' } = {}) {
     },
 
     /* ---------- pedidos de troca ("Preciso trocar") */
-    async listarTrocas(enqueteId, { publicadorId = null } = {}) {
+    async listarTrocas(enqueteId, { publicadorId = null, convidado = null } = {}) {
       const c = col('enquetes', enqueteId, 'trocas');
-      const q = publicadorId ? F.query(c, F.where('publicadorId', '==', publicadorId)) : c;
+      const q = publicadorId ? F.query(c, F.where('publicadorId', '==', publicadorId))
+        : convidado ? F.query(c, F.where('convidados', 'array-contains', convidado)) // v3.37: pedidos em que me perguntaram
+        : c;
       return (await F.getDocs(q)).docs.map(comId);
     },
     salvarTroca: (enqueteId, troca) => F.setDoc(ref('enquetes', enqueteId, 'trocas', troca.id), semId(troca)),
+    /** Muda só alguns campos do pedido (sem sobrescrever as respostas que chegaram nesse meio-tempo). */
+    atualizarTroca: (enqueteId, trocaId, campos) => F.updateDoc(ref('enquetes', enqueteId, 'trocas', trocaId), campos),
+    /** v3.37: o organizador pergunta a mais pessoas (soma à lista de quem já foi perguntado). */
+    convidarTroca: (enqueteId, trocaId, ids) =>
+      F.updateDoc(ref('enquetes', enqueteId, 'trocas', trocaId), { convidados: F.arrayUnion(...ids), convidadosEm: new Date().toISOString() }),
+    /** v3.37: o convidado grava só a própria resposta ('sim' ou 'nao'). */
+    responderTroca: (enqueteId, trocaId, pubId, resposta) =>
+      F.updateDoc(ref('enquetes', enqueteId, 'trocas', trocaId), new F.FieldPath('respostas', pubId), resposta),
 
     /* ---------- mural de novidades (tela Início) */
     listarNovidades: async () => (await F.getDocs(F.query(col('novidades'), F.orderBy('criadoEm', 'desc'), F.limit(20)))).docs.map(comId),
@@ -757,13 +767,30 @@ export function criarBackendDemo() {
       gravar('auditoria', ficam);
       return todos.length - ficam.length;
     },
-    async listarTrocas(enqueteId, { publicadorId = null } = {}) {
-      return Object.values(ler('trocas', {})[enqueteId] || {}).filter((t) => !publicadorId || t.publicadorId === publicadorId);
+    async listarTrocas(enqueteId, { publicadorId = null, convidado = null } = {}) {
+      return Object.values(ler('trocas', {})[enqueteId] || {})
+        .filter((t) => !publicadorId || t.publicadorId === publicadorId)
+        .filter((t) => !convidado || (t.convidados || []).includes(convidado));
     },
     async salvarTroca(enqueteId, troca) {
       const todas = ler('trocas', {});
       todas[enqueteId] = { ...(todas[enqueteId] || {}), [troca.id]: troca };
       gravar('trocas', todas);
+    },
+    async atualizarTroca(enqueteId, trocaId, campos) {
+      const todas = ler('trocas', {});
+      const t = todas[enqueteId]?.[trocaId];
+      if (!t) throw new Error('Pedido de troca não encontrado.');
+      todas[enqueteId][trocaId] = { ...t, ...campos };
+      gravar('trocas', todas);
+    },
+    async convidarTroca(enqueteId, trocaId, ids) {
+      const t = ler('trocas', {})[enqueteId]?.[trocaId];
+      await this.atualizarTroca(enqueteId, trocaId, { convidados: [...new Set([...(t?.convidados || []), ...ids])], convidadosEm: new Date().toISOString() });
+    },
+    async responderTroca(enqueteId, trocaId, pubId, resposta) {
+      const t = ler('trocas', {})[enqueteId]?.[trocaId];
+      await this.atualizarTroca(enqueteId, trocaId, { respostas: { ...(t?.respostas || {}), [pubId]: resposta } });
     },
     async listarNovidades() { return ler('novidades', NOVIDADES_DEMO); },
     novoIdNovidade: () => `nv${Date.now()}`,

@@ -52,9 +52,10 @@ Menu > **Pontos** (ou o botão **Configurar pontos** em Enquetes):
 Quando um irmão toca em **Preciso trocar** na Minha escala:
 - O horário fica com contorno **bege** na tabela, e aparece o quadro **Pedidos de troca** em cima da escala, com o motivo (se ele escreveu).
 - Abaixo do pedido, o app sugere quem pode entrar: quem **marcou** o horário, de quem participou menos para quem participou mais. "No limite" avisa que a irmã (ou o irmão) já chegou ao máximo da semana.
+- **🔔 Perguntar quem pode:** manda um aviso no celular para todos que marcaram o horário e não estão escalados nele (nem em outro horário do dia). Cada um responde **Posso ir** ou **Não posso** em Minha escala, e quem diz "Posso ir" faz chegar um aviso aos organizadores. Abre também uma janela com o **WhatsApp** de cada um, para quem não ativou os avisos. Nos nomes aparece **✅ pode ir**, **❌ não pode** ou **⏳ perguntado**, e quem pode ir vem primeiro. Se aparecer gente nova depois, o botão vira **Perguntar a mais N**.
 - **Regra:** quem pede não troca sozinho. Um servo ministerial ou administrador **autoriza** quem entra, e **o par** (quem vai junto naquele horário) fica sabendo.
 - Combine com o irmão e toque no nome dele. O app pede a confirmação: *"Autorizar Fulano no lugar de Ciclano? (horário) — quem vai junto também recebe o aviso."*
-- Ao confirmar, a pessoa entra no lugar e o pedido é encerrado. Saem três avisos no celular: para o **substituto** ("Você entrou na escala"), para **quem pediu** ("Troca resolvida") e para o **par** ("Troca no seu horário").
+- Ao confirmar, a pessoa entra no lugar e o pedido é encerrado. Saem três avisos no celular: para o **substituto** ("Você entrou na escala"), para **quem pediu** ("Troca resolvida") e para o **par** ("Troca no seu horário"). Quem tinha dito "Posso ir" e não foi escolhido recebe "Troca resolvida: você não precisa ir".
 - Abre a janela **"Troca autorizada"**, com um botão de **WhatsApp** para o substituto, o par e quem pediu, cada um com a mensagem pronta. Quem não tem telefone cadastrado aparece com "avise pessoalmente".
 - Enquanto ninguém autoriza, quem pediu vê na Minha escala: "Troca pedida: aguardando um organizador autorizar quem vai no seu lugar."
 - Ninguém serve? Toque no horário na tabela e escolha outra pessoa, ou **Dispensar pedido** (a escala não muda).

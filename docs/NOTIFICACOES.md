@@ -8,6 +8,9 @@ O TPMobile manda avisos para a barra de notificação do celular:
 | ⏰ Falta o seu voto | Quem ainda não votou | Quando o organizador toca em **🔔 Notificar quem falta** (aba Votos) |
 | 📅 Escala publicada | Todos; quem está escalado recebe os próprios horários | Quando a escala é publicada |
 | 🔁 Pedido de troca | Organizadores | Quando alguém toca em **Preciso trocar** |
+| 🙋 Você pode ir no lugar? | Quem marcou o horário na votação e não está escalado nele (nem em outro horário do dia) | Quando o organizador toca em **🔔 Perguntar quem pode** no pedido de troca |
+| 🙋 Pode ir no lugar | Organizadores | Quando alguém perguntado responde **Posso ir** em Minha escala |
+| 👍 Troca resolvida (não precisa ir) | Quem disse que podia ir e não foi o escolhido | Quando o organizador autoriza outra pessoa |
 | 🛒 Você entrou na escala | O substituto escolhido | Quando o organizador resolve o pedido de troca |
 | ✅ Troca resolvida | Quem pediu a troca | Quando o organizador resolve o pedido |
 | 📅 Mudança na sua escala | Quem entrou e quem saiu do horário | Quando um organizador muda um horário de escala já publicada |
@@ -65,4 +68,4 @@ Para desligar o envio: execute `desativarNotificacoes`.
 3. **Enviar** (`scripts/apps-script/Notificacoes.gs`): a cada 5 minutos o script busca os pedidos com `status: "pendente"`, cruza com `usuarios` (perfil e publicador) e `dispositivos`, manda pela API HTTP v1 do FCM usando a conta dona do projeto (sem chave de servidor) e marca o pedido como `enviada`.
 4. **Mostrar** (`public/sw.js`): o service worker recebe o evento `push`, mesmo com o app fechado, e mostra a notificação; o toque abre o app na aba certa (`?aba=minha`).
 
-Regras (`firestore.rules`): cada um grava e apaga só o próprio aparelho; ninguém lista aparelhos pelo app. Organizadores pedem qualquer aviso; votante só pede o aviso de troca para os organizadores. Pedidos enviados são apagados depois de 30 dias e aparelhos sem uso há 3 meses saem da lista (no backup diário).
+Regras (`firestore.rules`): cada um grava e apaga só o próprio aparelho; ninguém lista aparelhos pelo app. Organizadores pedem qualquer aviso; votante só pede o aviso de troca para os organizadores e, se foi perguntado, o aviso "pode ir no lugar" (um por pedido). Pedidos enviados são apagados depois de 30 dias e aparelhos sem uso há 3 meses saem da lista (no backup diário).

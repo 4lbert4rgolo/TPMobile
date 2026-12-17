@@ -193,6 +193,18 @@ service cloud.firestore {
         && get(caminho).data.criadoEm == partes[3];
     }
 
+    // v3.37: quem foi perguntado e disse que pode ir avisa os organizadores. Id "resposta~{enquete}~{pedido}~{publicador}":
+    // um aviso por pessoa e por pedido, só com o pedido aberto e só se a pessoa foi perguntada.
+    function avisoDeRespostaValido(id) {
+      let partes = id.split('~');
+      let caminho = /databases/$(database)/documents/enquetes/$(partes[1])/trocas/$(partes[2]);
+      return partes.size() == 4 && partes[0] == 'resposta'
+        && partes[3] == meuPublicadorId()
+        && exists(caminho)
+        && get(caminho).data.status == 'aberta'
+        && meuPublicadorId() in get(caminho).data.get('convidados', []);
+    }
+
     match /notificacoes/{id} {
       allow read: if organizador();
       allow create: if aprovado()
@@ -208,7 +220,11 @@ service cloud.firestore {
           || (request.resource.data.tipo == 'troca-pedido'
             && request.resource.data.para == { 'organizadores': true }
             && !('porPublicador' in request.resource.data)
-            && avisoDeTrocaValido(id)));
+            && avisoDeTrocaValido(id))
+          || (request.resource.data.tipo == 'troca-resposta'
+            && request.resource.data.para == { 'organizadores': true }
+            && !('porPublicador' in request.resource.data)
+            && avisoDeRespostaValido(id)));
       allow update: if false;
       allow delete: if administrador();
     }
@@ -289,7 +305,9 @@ service cloud.firestore {
             && texto(d.motivo, 200) && texto(d.criadoEm, 40);
         }
         allow read: if organizador()
-          || (aprovado() && resource.data.publicadorId == meuPublicadorId());
+          || (aprovado() && resource.data.publicadorId == meuPublicadorId())
+          // v3.37: quem foi perguntado ("você pode ir no lugar?") vê o pedido.
+          || (aprovado() && meuPublicadorId() in resource.data.get('convidados', []));
         allow create: if organizador()
           || (aprovado()
               && request.resource.data.publicadorId == meuPublicadorId()
@@ -305,7 +323,16 @@ service cloud.firestore {
                   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
                 || (resource.data.status != 'aberta' && request.resource.data.status == 'aberta'
                   && pedidoValido(request.resource.data))
-              ));
+              ))
+          // v3.37: quem foi perguntado grava só a própria resposta ('sim' ou 'nao'), com o pedido aberto.
+          || (aprovado()
+              && resource.data.status == 'aberta'
+              && resource.data.publicadorId != meuPublicadorId()
+              && meuPublicadorId() in resource.data.get('convidados', [])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['respostas'])
+              && request.resource.data.respostas is map
+              && request.resource.data.respostas.diff(resource.data.get('respostas', {})).affectedKeys().hasOnly([meuPublicadorId()])
+              && request.resource.data.respostas[meuPublicadorId()] in ['sim', 'nao']);
         allow delete: if organizador();
       }
 

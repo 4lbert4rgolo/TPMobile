@@ -5,6 +5,12 @@
 //   { publicadorId, nome, ponto, data, turno, motivo, status, criadoEm,
 //     substitutoId?, substitutoNome?, resolvidoPor?, resolvidoEm? }
 // status: 'aberta' → 'resolvida' (alguém entrou no lugar), 'dispensada' (organizador) ou 'cancelada' (a própria pessoa).
+//
+// v3.37: o organizador pode perguntar a quem marcou o horário e não está escalado se pode ir:
+//   convidados: [publicadorId, ...]  (gravado pelo organizador)
+//   convidadosEm: ISO
+//   respostas: { publicadorId: 'sim' | 'nao' }  (cada convidado grava só a própria resposta)
+// O organizador continua autorizando quem entra no lugar.
 
 import { chave, pontosDoPublicador, contarParticipacoes, REGRAS_PADRAO, generosCompativeis, umaVezPorDia } from './escala.js';
 
@@ -105,3 +111,34 @@ export const mensagemQuemPediu = (troca, sub, lugar) =>
 
 export const mensagemSubstituto = (sub, troca, lugar) =>
   `Olá, ${sub.nome.split(' ')[0]}! Você entrou na escala do carrinho no lugar de ${troca.nome}: ${lugar}. Confira em Minha escala no app. Obrigado!`;
+
+/* ------------------------------------------------------------ v3.37: perguntar a quem marcou o horário */
+
+export const RESPOSTAS_TROCA = ['sim', 'nao'];
+
+/** Resposta de um convidado: 'sim', 'nao', 'aguardando' (foi perguntado e não respondeu) ou null (não foi perguntado). */
+export function respostaDe(troca, pubId) {
+  const r = troca?.respostas?.[pubId];
+  if (RESPOSTAS_TROCA.includes(r)) return r;
+  return (troca?.convidados || []).includes(pubId) ? 'aguardando' : null;
+}
+
+/** Quem ainda não foi perguntado, entre os possíveis substitutos. */
+export const naoPerguntados = (troca, subs) => subs.filter((s) => !(troca.convidados || []).includes(s.id));
+
+/** Possíveis substitutos na ordem de mostrar: quem disse que pode primeiro, quem disse que não pode por último. */
+export function ordenarPorResposta(troca, subs) {
+  const peso = { sim: 0, aguardando: 1, null: 1, nao: 2 };
+  return subs
+    .map((s, i) => ({ ...s, resposta: respostaDe(troca, s.id), i }))
+    .sort((a, b) => peso[a.resposta] - peso[b.resposta] || a.i - b.i)
+    .map(({ i, ...s }) => s);
+}
+
+/** Pedidos abertos em que esta pessoa foi perguntada (e que não são dela). */
+export const convitesPara = (trocas, pubId) =>
+  trocasAbertas(trocas).filter((t) => t.publicadorId !== pubId && (t.convidados || []).includes(pubId));
+
+/** Mensagem para perguntar pelo WhatsApp (para quem não ativou os avisos no celular). */
+export const mensagemConvite = (pessoa, troca, lugar) =>
+  `Olá, ${pessoa.nome.split(' ')[0]}! ${troca.nome} não vai poder ir no carrinho em ${lugar}. Você marcou esse horário: pode ir no lugar? Responda no app TPMobile, em Minha escala (Posso ir / Não posso).`;
