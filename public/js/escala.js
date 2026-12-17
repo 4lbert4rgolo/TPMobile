@@ -125,14 +125,16 @@ function podeEscalar(pessoa, regras, carga) {
 
 /**
  * Monta a melhor equipe para um horário.
- * - Equipe normal: dupla. Se alguém "precisa de trio", a equipe tem 3 pessoas.
+ * - Equipe normal: dupla. Se alguém "precisa de trio", a equipe tem 3 pessoas
+ *   sempre que der; se não fechar o trio, a pessoa sai em dupla em vez de ficar de fora
+ *   (trio "de preferência", como o par fixo).
  * - Par fixo: junto sempre que os dois puderem ("de preferência") ou só junto ("sempre").
  * - Equipe só com irmãos ou só com irmãs (o casal é a exceção).
  * - Irmãs respeitam o limite de participações.
  * - Prefere quem participou menos nesta escala e, se ligado, nas escalas anteriores (equilíbrio).
  */
 function escolherEquipe(slot, ctx) {
-  const { porId, carga, ocupado, ocupadoNoDia, regras, pontos } = ctx;
+  const { porId, carga, ocupado, ocupadoNoDia, regras, pontos, permitirDupla } = ctx;
 
   const livres = slot.cand
     .map((id) => porId.get(id))
@@ -169,16 +171,23 @@ function escolherEquipe(slot, ctx) {
 
   const U = unidades.slice(0, 10);
   let melhor = null;
+  const cabeEmTrio = new Set(); // quem precisa de trio e tem um trio possível neste horário
+  const duplasSemTrio = [];
 
   const avaliar = (membros) => {
     const requerTrio = membros.some((m) => m.requerTrio);
-    const alvo = requerTrio ? 3 : 2;
-    if (membros.length !== alvo) return;
     if (!generosCompativeis(membros)) return; // irmão com irmã, só se forem casal
 
     const media = membros.reduce((soma, m) => soma + pontos(m.id), 0) / membros.length;
     const custo = media - (requerTrio ? 0.4 : 0); // dá chance a quem precisa de trio
-    if (!melhor || custo < melhor.custo) melhor = { membros, custo };
+
+    const alvo = requerTrio ? 3 : 2;
+    if (membros.length === alvo) {
+      if (requerTrio) membros.forEach((m) => cabeEmTrio.add(m.id));
+      if (!melhor || custo < melhor.custo) melhor = { membros, custo };
+    } else if (requerTrio && membros.length === 2) {
+      duplasSemTrio.push({ membros, custo: media });
+    }
   };
 
   for (let i = 0; i < U.length; i++) {
@@ -186,6 +195,15 @@ function escolherEquipe(slot, ctx) {
     for (let j = i + 1; j < U.length; j++) {
       avaliar([...U[i], ...U[j]]);
       for (let k = j + 1; k < U.length; k++) avaliar([...U[i], ...U[j], ...U[k]]);
+    }
+  }
+
+  // Trio "de preferência" (só na 2ª volta): quem precisa de trio sai em dupla quando o
+  // horário ficaria vazio e não dá para fechar nenhum trio com essa pessoa.
+  if (!melhor && permitirDupla) {
+    for (const d of duplasSemTrio) {
+      if (d.membros.some((m) => m.requerTrio && cabeEmTrio.has(m.id))) continue;
+      if (!melhor || d.custo < melhor.custo) melhor = d;
     }
   }
 
@@ -246,10 +264,15 @@ export function gerarEscala({ enquete, publicadores, votos, historico = new Map(
   const pontos = (id) => carga.get(id) + pesoHist * (historico.get(id) || 0);
   const ctx = { porId, carga, ocupado, ocupadoNoDia, regras, pontos };
 
-  for (const slot of slots) {
-    if (slot.cand.length < 2) continue;
-    const equipe = escolherEquipe(slot, ctx);
+  // 1ª volta: quem precisa de trio só entra em trio. 2ª volta (trio "de preferência", como o
+  // par fixo): nos horários que ficaram vazios, quem precisa de trio pode sair em dupla.
+  // Assim a dupla nunca tira o trio de ninguém.
+  const preenchidos = new Set();
+  for (const permitirDupla of [false, true]) for (const slot of slots) {
+    if (slot.cand.length < 2 || preenchidos.has(slot)) continue;
+    const equipe = escolherEquipe(slot, { ...ctx, permitirDupla });
     if (!equipe) continue;
+    preenchidos.add(slot);
 
     for (const membro of equipe) {
       carga.set(membro.id, carga.get(membro.id) + 1);
@@ -321,7 +344,8 @@ export function validarEscala({ enquete, publicadores, votos, matriz }) {
           avisos.push({ nivel: 'erro', msg: `Equipe incompleta (${nomes.join(', ') || 'ninguém'}).`, ...onde });
         } else if (requerTrio && celula.pessoas.length < 3) {
           const quem = membros.filter((m) => m.requerTrio).map((m) => m.nome).join(', ');
-          avisos.push({ nivel: 'erro', msg: `${quem} só participa em trio, mas a equipe tem ${celula.pessoas.length} pessoas.`, ...onde });
+          // Trio "de preferência": em dupla é só um aviso, para o organizador tentar completar.
+          avisos.push({ nivel: 'aviso', msg: `${quem} precisa de trio, mas está em dupla (não fechou o trio).`, ...onde });
         }
 
         if (!generosCompativeis(membros)) {

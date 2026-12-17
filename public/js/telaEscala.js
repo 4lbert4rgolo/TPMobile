@@ -302,9 +302,9 @@ export function atualizarResumoCelula() {
   const marcados = [...document.querySelectorAll('#modal input[name=celula]:checked')].map((i) => pubPorId(i.value)).filter(Boolean);
   const precisaTrio = marcados.some((p) => p.requerTrio);
   const esperado = precisaTrio ? 3 : 2;
-  const ok = marcados.length === esperado;
+  const ok = marcados.length === esperado || (precisaTrio && marcados.length === 2);
   resumo.className = `text-sm rounded-lg p-2 mb-2 ${ok ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-800'}`;
-  resumo.textContent = `${marcados.length} pessoa(s) marcada(s). Equipe esperada: ${esperado}${precisaTrio ? ' (alguém precisa de trio)' : ' (dupla)'}.`;
+  resumo.textContent = `${marcados.length} pessoa(s) marcada(s). Equipe esperada: ${esperado}${precisaTrio ? ' (alguém precisa de trio; se não fechar, pode ser dupla)' : ' (dupla)'}.`;
 }
 
 export async function gravarCelula(pessoas) {

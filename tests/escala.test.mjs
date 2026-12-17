@@ -71,10 +71,11 @@ test('a escala respeita todas as regras (par fixo: só com o par)', () => {
     if (porId.get(id).genero === 'F') assert.ok(info.total <= 3, `${info.nome} com ${info.total}`);
   }
 
-  // 2. quem precisa de trio só participa com 3 pessoas; os demais em duplas
+  // 2. quem precisa de trio vai de preferência com 3 pessoas (se não fechar, em dupla); os demais em duplas
   for (const c of todas) {
     const precisa = c.pessoas.some((p) => porId.get(p.id).requerTrio);
-    assert.equal(c.pessoas.length, precisa ? 3 : 2, `equipe ${c.pessoas.map((p) => p.nome)} em ${c.ponto} ${c.data}`);
+    if (precisa) assert.ok([2, 3].includes(c.pessoas.length), `equipe ${c.pessoas.map((p) => p.nome)} em ${c.ponto} ${c.data}`);
+    else assert.equal(c.pessoas.length, 2, `equipe ${c.pessoas.map((p) => p.nome)} em ${c.ponto} ${c.data}`);
   }
 
   // 3. par fixo sempre junto
@@ -141,7 +142,7 @@ test('a validação avisa sobre ajustes manuais que quebram regras', () => {
   const votos = [];
   const matriz = { 'Bairro Novo': { '2026-10-26': { [TURNOS[0]]: { tipo: 'equipe', pessoas: [{ id: 'j', nome: 'Tereza' }, { id: 'c', nome: 'Regina' }] } } } };
   const avisos = validarEscala({ enquete: e, publicadores, votos, matriz });
-  assert.ok(avisos.some((a) => a.nivel === 'erro' && /só participa em trio/.test(a.msg)));
+  assert.ok(avisos.some((a) => a.nivel === 'aviso' && /precisa de trio, mas está em dupla/.test(a.msg)));
   assert.ok(avisos.some((a) => /não marcou/.test(a.msg)));
 });
 
@@ -266,4 +267,27 @@ test('validação: equipe de irmão com irmã que não são casal é erro; sem o
   const msgs = (regras) => validarEscala({ enquete: { ...e, regras }, publicadores, votos: [], matriz: andersonPedro }).map((a) => a.msg).join(' ');
   assert.ok(!/sem o par fixo/.test(msgs({})));
   assert.ok(/sem o par fixo/.test(msgs({ parFixo: 'sempre' })));
+});
+
+test('trio de preferência: sem gente para fechar o trio, quem precisa de trio sai em dupla', () => {
+  const T = ['06:00 às 08:00'];
+  const pubs = [
+    { id: 'j', nome: 'Tereza', genero: 'F', requerTrio: true },
+    { id: 'c', nome: 'Regina', genero: 'F' },
+    { id: 'd', nome: 'Felipa', genero: 'F' },
+  ];
+  const base = { pontos: ['P'], turnos: T, dias: gerarDias('2026-10-26', '2026-10-26'), bloqueios: [], regras: {} };
+  const k = chave('2026-10-26', T[0]);
+  const votos = (ids) => ids.map((publicadorId) => ({ publicadorId, disponibilidade: { P: [k] } }));
+  const ids = (r) => r.matriz.P['2026-10-26'][T[0]].pessoas?.map((p) => p.id).sort();
+
+  // Três irmãs marcaram: fecha o trio com a Tereza.
+  assert.deepEqual(ids(gerarEscala({ enquete: base, publicadores: pubs, votos: votos(['j', 'c', 'd']) })), ['c', 'd', 'j']);
+  // Só duas marcaram: a Tereza sai em dupla em vez de ficar de fora.
+  const r = gerarEscala({ enquete: base, publicadores: pubs, votos: votos(['j', 'c']) });
+  assert.deepEqual(ids(r), ['c', 'j']);
+  // Em dupla é só aviso (não erro).
+  const av = validarEscala({ enquete: base, publicadores: pubs, votos: votos(['j', 'c']), matriz: r.matriz });
+  assert.ok(av.some((a) => a.nivel === 'aviso' && /precisa de trio, mas está em dupla/.test(a.msg)));
+  assert.ok(!av.some((a) => a.nivel === 'erro'));
 });

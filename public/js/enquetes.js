@@ -218,7 +218,7 @@ export function renderEditor() {
           <label class="flex items-center gap-2"><input type="checkbox" ${ed.umPorDia ? 'checked' : ''} data-campo="umPorDia"> Cada pessoa no máximo uma vez por dia</label>
           <label class="flex items-center gap-2"><input type="checkbox" ${ed.equilibrarSemanas ? 'checked' : ''} data-campo="equilibrarSemanas"> Dar prioridade a quem participou menos nas últimas ${SEMANAS_EQUILIBRIO} escalas</label>
         </div>
-        <p class="text-xs text-slate-500 mt-2">Quem "precisa de trio" sempre entra em equipe de 3 pessoas. As demais equipes são duplas.</p>
+        <p class="text-xs text-slate-500 mt-2">Quem "precisa de trio" entra de preferência em equipe de 3 pessoas; se não fechar o trio, sai em dupla. As demais equipes são duplas.</p>
       </section>
 
       <div class="flex flex-wrap gap-2">
